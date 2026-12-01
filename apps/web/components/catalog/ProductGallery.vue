@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { optimizeCloudinaryImageUrl } from '~/utils/media-url';
+
 type GallerySlide = {
   key: string;
   src: string;
@@ -13,6 +15,10 @@ const props = defineProps<{
 
 const activeIndex = ref(0);
 const touchStartX = ref(0);
+const viewerOpen = ref(false);
+const zoomTrigger = ref<HTMLButtonElement | null>(null);
+
+const WatchImageViewer = defineAsyncComponent(() => import('~/components/catalog/WatchImageViewer.vue'));
 
 const slides = computed<GallerySlide[]>(() => {
   const items: GallerySlide[] = [];
@@ -50,6 +56,19 @@ function onTouchEnd(e: TouchEvent) {
   if (delta < 0) next();
   else prev();
 }
+
+function displaySrc(src: string) {
+  return optimizeCloudinaryImageUrl(src, 800) || src;
+}
+
+function openViewer() {
+  viewerOpen.value = true;
+}
+
+function closeViewer() {
+  viewerOpen.value = false;
+  nextTick(() => zoomTrigger.value?.focus());
+}
 </script>
 
 <template>
@@ -79,13 +98,21 @@ function onTouchEnd(e: TouchEvent) {
       </button>
 
       <Transition name="product-gallery-fade" mode="out-in">
-        <img
+        <button
           v-if="activeSlide"
           :key="activeSlide.key"
-          :src="activeSlide.src"
-          :alt="alt"
-          class="product-gallery__media"
+          ref="zoomTrigger"
+          type="button"
+          class="product-gallery__zoom"
+          :aria-label="`Ampliar foto ${activeSlide.label}`"
+          @click="openViewer"
         >
+          <img
+            :src="displaySrc(activeSlide.src)"
+            :alt="alt"
+            class="product-gallery__media"
+          >
+        </button>
       </Transition>
     </div>
 
@@ -115,6 +142,14 @@ function onTouchEnd(e: TouchEvent) {
         {{ slide.label }}
       </button>
     </div>
+
+    <WatchImageViewer
+      v-if="viewerOpen && slides.length"
+      :slides="slides"
+      :start-index="activeIndex"
+      :alt="alt"
+      @close="closeViewer"
+    />
   </div>
 </template>
 
@@ -139,10 +174,29 @@ function onTouchEnd(e: TouchEvent) {
   border: var(--border-hairline);
 }
 
+.product-gallery__zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .product-gallery__zoom {
+    cursor: zoom-in;
+  }
+}
+
 .product-gallery__media {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: none;
 }
 
 .product-gallery__arrow {
