@@ -2,6 +2,7 @@
 import type { WatchPublicDto } from '@luxtime/shared';
 import { formatCop } from '~/utils/format';
 import { LUXTIMEE_EXPERIENCE_ITEMS } from '~/constants/luxtime-experience';
+import { WHATSAPP_PRODUCT_NOTE } from '~/utils/whatsapp-copy';
 
 const { open, slug, closeProduct } = useProductModal();
 const catalog = useCatalogData();
@@ -106,6 +107,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 Ver fotos del reloj →
               </NuxtLink>
             </div>
+            <p class="product-whatsapp-note">{{ WHATSAPP_PRODUCT_NOTE }}</p>
             <div class="detail-experience detail-experience--gold">
               <p class="detail-experience-title">Tu Experiencia LUXTIMEE incluye:</p>
               <ul>

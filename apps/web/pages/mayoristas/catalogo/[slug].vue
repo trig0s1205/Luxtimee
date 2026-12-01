@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatCop } from '~/utils/format';
+import { WHATSAPP_PRODUCT_NOTE } from '~/utils/whatsapp-copy';
 
 definePageMeta({ middleware: ['wholesale'] });
 
@@ -82,6 +83,7 @@ usePageSeo(() => ({
         <button type="button" class="btn-primary mt-8" :disabled="watch.stock === 0" @click="addToCart">
           Agregar al carrito mayorista
         </button>
+        <p class="mt-3 text-xs leading-relaxed text-lux-white-dim">{{ WHATSAPP_PRODUCT_NOTE }}</p>
       </div>
     </div>
 

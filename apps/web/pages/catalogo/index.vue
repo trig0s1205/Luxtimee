@@ -613,7 +613,12 @@ onMounted(() => {
           </div>
         </template>
 
-        <p v-else class="text-center py-20 text-[var(--white-dim)]">{{ t('catalog.empty') }}</p>
+        <div v-else class="catalog-empty">
+          <p>{{ t('catalog.empty') }}</p>
+          <button type="button" class="catalog-load-more" @click="clearFilters">
+            {{ t('catalog.clearFilters') }}
+          </button>
+        </div>
 
         <UiPagination
           :page="page"

@@ -744,11 +744,31 @@
   background: var(--black-2);
 }
 
-.catalog-encargo {
-  padding: 60px;
+.catalog-empty {
+  padding: 64px 16px;
   text-align: center;
-  background: var(--black);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--white-dim);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.catalog-empty .catalog-load-more {
+  display: block;
+  margin: 16px auto 0;
+  padding: 14px 42px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.catalog-empty p {
+  margin: 0 auto 8px;
+  max-width: 28rem;
 }
 
 /* —— Product modal —— */
@@ -951,23 +971,6 @@
 .btn-add-to-cart:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.btn-whatsapp {
-  padding: 14px 24px;
-  background: transparent;
-  border: var(--border-hairline);
-  color: var(--white);
-  font-family: var(--font-body);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.btn-whatsapp:hover {
-  border-color: var(--gold);
-  color: var(--gold);
 }
 
 .detail-experience {
@@ -1843,6 +1846,15 @@ body.cart-scroll-lock {
   margin: 14px 0 18px;
 }
 
+.product-whatsapp-note {
+  margin: 12px 0 0;
+  max-width: 36rem;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--white-dim);
+}
+
 .product-stock-note {
   margin: -8px 0 16px;
   font-family: var(--font-body);
@@ -2496,8 +2508,7 @@ body.cart-scroll-lock {
     align-items: stretch;
   }
 
-  .btn-add-to-cart,
-  .btn-whatsapp {
+  .btn-add-to-cart {
     width: 100%;
     justify-content: center;
     min-height: 48px;
