@@ -11,8 +11,8 @@ test('lee q y el search legado', () => {
 test('escribe q, quita search y resetea page si existe', () => {
   assert.deepEqual(
     nextCatalogSearchQuery({ search: 'viejo', brand: 'rolex', page: '3' }, '  submariner  '),
-    { brand: 'rolex', page: '1', q: 'submariner' },
+    { brand: 'rolex', q: 'submariner' },
   );
   assert.deepEqual(nextCatalogSearchQuery({ brand: 'rolex' }, ''), { brand: 'rolex' });
-  assert.deepEqual(nextCatalogSearchQuery({ page: '2', q: 'a' }, ''), { page: '1' });
+  assert.deepEqual(nextCatalogSearchQuery({ page: '2', q: 'a' }, ''), {});
 });

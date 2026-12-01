@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PlatformConfigDto } from '@luxtime/shared';
 import { STOREFRONT_CACHE_MS } from '~/utils/storefront-cache';
+import { WHATSAPP_NOTICE } from '~/utils/whatsapp-copy';
 
 const { t } = useLocale();
 const { scrollToHomeSection } = useHomeSectionNav();
@@ -30,6 +31,7 @@ const { data: platform } = await useCachedAsyncData('footer-platform', () =>
         <p class="brand-name">LUXTIMEE</p>
         <p class="brand-tagline">Luxury Timepieces</p>
         <p>{{ t('footer.brandText') }}</p>
+        <p class="footer-whatsapp-note">{{ WHATSAPP_NOTICE }}</p>
       </div>
 
       <div class="footer-col">
@@ -57,7 +59,6 @@ const { data: platform } = await useCachedAsyncData('footer-platform', () =>
           <li><NuxtLink to="/" @click="onFooterSection('nosotros', $event)">{{ t('footer.aboutUs') }}</NuxtLink></li>
           <li><NuxtLink to="/mayoristas">{{ t('footer.wholesale') }}</NuxtLink></li>
           <li><NuxtLink to="/relojeria-bucaramanga">{{ t('footer.local') }}</NuxtLink></li>
-          <li><NuxtLink to="/" @click="onFooterSection('contacto', $event)">{{ t('nav.contact') }}</NuxtLink></li>
         </ul>
       </div>
     </div>

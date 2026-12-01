@@ -22,6 +22,6 @@ export function nextCatalogSearchQuery(
   const next = asQueryRecord(query);
   const trimmed = term.trim();
   if (trimmed) next.q = trimmed;
-  if ('page' in next) next.page = '1';
+  delete next.page;
   return next;
 }

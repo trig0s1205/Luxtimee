@@ -2,6 +2,7 @@
 import type { BrandDto, CategoryDto, MechanismDto, PaginatedResponse, WatchPublicDto } from '@luxtime/shared';
 import { normalizeGender, resolveCatalogRouteQuery, sanitizeCatalogQuery } from '~/utils/catalog-filters';
 import { nextCatalogSearchQuery, readCatalogQ } from '~/utils/catalog-search-query';
+import { CATALOG_PAGE_SIZE, catalogRange, catalogTotalPages, parseCatalogPage } from '~/utils/catalog-pagination';
 import { filterMockCatalog, isLocalCatalogBase } from '~/utils/mock-catalog';
 import { STOREFRONT_CACHE_MS } from '~/utils/storefront-cache';
 
@@ -11,10 +12,7 @@ const apiBase = useApiBaseUrl();
 const { observe } = useRevealObserver();
 const { t } = useLocale();
 
-const DESKTOP_PAGE_SIZE = 30;
-const MOBILE_ROWS_PER_PAGE = 10;
 const MOBILE_COLS_PER_ROW = 7;
-const MOBILE_PAGE_SIZE = MOBILE_ROWS_PER_PAGE * MOBILE_COLS_PER_ROW;
 const GENDER_OPTIONS = ['Hombre', 'Mujer', 'Unisex'] as const;
 const FILTER_NONE = '';
 
@@ -30,31 +28,19 @@ const sort = ref<CatalogSort>('newest');
 const initialSearch = readCatalogQ(route.query as Record<string, unknown>);
 const searchQuery = ref(initialSearch);
 const debouncedSearch = ref(initialSearch);
-const loadPages = ref(1);
-const mobilePage = ref(1);
-const isMobileCatalog = ref(false);
+const page = ref(parseCatalogPage(route.query.page));
 
-function syncMobileCatalog() {
-  if (!import.meta.client) return;
-  const next = window.matchMedia('(max-width: 768px)').matches;
-  if (next !== isMobileCatalog.value) {
-    isMobileCatalog.value = next;
-    resetCatalogPaging();
-    scheduleRefresh();
-  } else {
-    isMobileCatalog.value = next;
-  }
+function pageQuery(next: number) {
+  const query = { ...route.query };
+  if (next <= 1) delete query.page;
+  else query.page = String(next);
+  return query;
 }
 
-const catalogPageLabel = computed(() =>
-  t('catalog.pageOf')
-    .replace('{current}', String(mobilePage.value))
-    .replace('{total}', String(mobileTotalPages.value)),
-);
-
 function resetCatalogPaging() {
-  loadPages.value = 1;
-  mobilePage.value = 1;
+  if (page.value === 1 && route.query.page == null) return;
+  page.value = 1;
+  void router.replace({ query: pageQuery(1) });
 }
 
 const shellLazy = import.meta.client;
@@ -81,15 +67,10 @@ const { data: mechanismsData } = mechanismsAsync;
 const movements = computed(() => mechanismsData.value ?? []);
 
 function buildCatalogParams() {
-  const page = isMobileCatalog.value ? mobilePage.value : 1;
-  const limit = isMobileCatalog.value
-    ? MOBILE_PAGE_SIZE
-    : DESKTOP_PAGE_SIZE * loadPages.value;
-
   return sanitizeCatalogQuery({
     sort: sort.value,
-    page,
-    limit,
+    page: page.value,
+    limit: CATALOG_PAGE_SIZE,
     brand: brand.value || undefined,
     movement: movement.value || undefined,
     category: category.value || undefined,
@@ -110,11 +91,11 @@ const catalogAsync = useCachedAsyncData<PaginatedResponse<WatchPublicDto>>(
     }).catch((error) => {
       console.error('[catalog] no se pudo cargar el catálogo', error);
       if (isLocalCatalogBase(apiBase)) return filterMockCatalog(buildCatalogParams());
-      return { data: [], total: 0, page: 1, limit: DESKTOP_PAGE_SIZE };
+      return { data: [], total: 0, page: 1, limit: CATALOG_PAGE_SIZE };
     }),
   {
     lazy: shellLazy,
-    default: (): PaginatedResponse<WatchPublicDto> => ({ data: [], total: 0, page: 1, limit: DESKTOP_PAGE_SIZE }),
+    default: (): PaginatedResponse<WatchPublicDto> => ({ data: [], total: 0, page: 1, limit: CATALOG_PAGE_SIZE }),
     staleTime: STOREFRONT_CACHE_MS.catalog,
     watch: [catalogKey],
   },
@@ -128,20 +109,20 @@ await Promise.all([brandsAsync, categoriesAsync, mechanismsAsync, catalogAsync])
 
 const products = computed(() => catalogResult.value?.data ?? []);
 const total = computed(() => catalogResult.value?.total ?? 0);
-const hasMore = computed(() => !isMobileCatalog.value && products.value.length < total.value);
-
-const mobileTotalPages = computed(() =>
-  Math.max(1, Math.ceil(total.value / MOBILE_PAGE_SIZE)),
-);
+const totalPages = computed(() => catalogTotalPages(total.value));
+const range = computed(() => catalogRange(page.value, total.value));
+const rangeLabel = computed(() => t('catalog.showing')
+  .replace('{start}', String(range.value.start))
+  .replace('{end}', String(range.value.end))
+  .replace('{total}', String(range.value.total)));
 
 const mobileProductRows = computed(() => {
   const rows: WatchPublicDto[][] = [];
   for (let i = 0; i < products.value.length; i += MOBILE_COLS_PER_ROW) {
     rows.push(products.value.slice(i, i + MOBILE_COLS_PER_ROW));
   }
-  return rows.slice(0, MOBILE_ROWS_PER_PAGE);
+  return rows;
 });
-const isInitialLoad = computed(() => pending.value && products.value.length === 0);
 const hasActiveFilters = computed(() =>
   !!brand.value
   || !!movement.value
@@ -184,11 +165,10 @@ function onFilterChange() {
 
 function commitSearch(term: string) {
   debouncedSearch.value = term;
-  resetCatalogPaging();
+  page.value = 1;
   const next = nextCatalogSearchQuery(route.query as Record<string, unknown>, term);
   const currentQ = readCatalogQ(route.query as Record<string, unknown>).trim();
-  const pageSame = String(route.query.page ?? '') === String(next.page ?? '');
-  if (currentQ !== term.trim() || !pageSame || typeof route.query.search === 'string') {
+  if (currentQ !== term.trim() || route.query.page != null || typeof route.query.search === 'string') {
     void router.replace({ query: next });
   }
   scheduleRefresh();
@@ -199,11 +179,6 @@ function onSearchInput() {
   searchTimer = setTimeout(() => {
     commitSearch(searchQuery.value);
   }, 300);
-}
-
-function loadMore() {
-  loadPages.value += 1;
-  scheduleRefresh();
 }
 
 function clearSearch() {
@@ -223,30 +198,58 @@ function clearFilters() {
   sort.value = 'newest';
   searchQuery.value = '';
   debouncedSearch.value = '';
-  resetCatalogPaging();
+  page.value = 1;
   skipFilterWatch = false;
-  if (readCatalogQ(route.query as Record<string, unknown>) || route.query.page) {
-    const next = nextCatalogSearchQuery(route.query as Record<string, unknown>, '');
-    void router.replace({ query: next });
-  }
+  void router.replace({
+    query: nextCatalogSearchQuery(route.query as Record<string, unknown>, ''),
+  });
   scheduleRefresh();
 }
 
-function goMobilePage(next: number) {
-  const safe = Math.min(mobileTotalPages.value, Math.max(1, next));
-  if (safe === mobilePage.value) return;
-  mobilePage.value = safe;
+function goToPage(next: number) {
+  const safe = Math.min(totalPages.value, Math.max(1, next));
+  if (safe === page.value) return;
+  page.value = safe;
+  void router.push({ query: pageQuery(safe) });
   scheduleRefresh();
-  if (import.meta.client) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
 }
 
 watch([brand, movement, category, gender, minPrice, maxPrice, sort], onFilterChange);
 
+watch(() => route.query.page, (raw) => {
+  const parsed = parseCatalogPage(raw);
+  const rawText = Array.isArray(raw) ? raw[0] : raw;
+  if (rawText != null && String(rawText) !== String(parsed)) {
+    void router.replace({ query: pageQuery(parsed) });
+  }
+  if (page.value !== parsed) {
+    page.value = parsed;
+    scheduleRefresh();
+  }
+}, { immediate: true });
+
+watch(page, (next, prev) => {
+  if (next === prev || !import.meta.client) return;
+  document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+watch(catalogResult, (result) => {
+  if (!result || pending.value) return;
+  const last = catalogTotalPages(result.total);
+  if (page.value > last) {
+    page.value = last;
+    void router.replace({ query: pageQuery(last) });
+    scheduleRefresh();
+  }
+});
+
+let catalogRouteReady = false;
+
 watch(() => route.query, (query) => {
   const preset = resolveCatalogRouteQuery(query as Record<string, unknown>);
   const search = readCatalogQ(query as Record<string, unknown>);
+  const ready = catalogRouteReady;
+  catalogRouteReady = true;
   if (!preset.category && search === debouncedSearch.value) return;
   skipFilterWatch = true;
   if (preset.category) category.value = preset.category;
@@ -255,7 +258,7 @@ watch(() => route.query, (query) => {
     debouncedSearch.value = search;
   }
   skipFilterWatch = false;
-  resetCatalogPaging();
+  if (ready) resetCatalogPaging();
   scheduleRefresh();
 }, { immediate: true });
 
@@ -268,14 +271,8 @@ watch(products, () => {
 });
 
 onMounted(() => {
-  syncMobileCatalog();
-  window.addEventListener('resize', syncMobileCatalog, { passive: true });
   if (!products.value.length) void refresh();
   nextTick(() => observe());
-});
-
-onUnmounted(() => {
-  if (import.meta.client) window.removeEventListener('resize', syncMobileCatalog);
 });
 
 </script>
@@ -584,13 +581,14 @@ onUnmounted(() => {
         </Transition>
       </Teleport>
 
-      <section class="catalog-section" :class="{ 'catalog-results--settled': hasActiveFilters }">
-        <div v-if="isInitialLoad" class="catalog-skeleton-wrap" aria-hidden="true">
+      <section id="catalog-grid" class="catalog-section" :class="{ 'catalog-results--settled': hasActiveFilters }">
+        <p v-if="!pending && total > 0" class="catalog-range">{{ rangeLabel }}</p>
+        <div v-if="pending" class="catalog-skeleton-wrap" aria-hidden="true">
           <div class="catalog-skeleton-grid catalog-skeleton-grid--desktop">
             <div v-for="i in 6" :key="i" class="catalog-skeleton-card" />
           </div>
           <div class="catalog-skeleton-mobile">
-            <div v-for="r in MOBILE_ROWS_PER_PAGE" :key="r" class="catalog-skeleton-mobile-row">
+            <div v-for="r in 4" :key="r" class="catalog-skeleton-mobile-row">
               <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
               <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
             </div>
@@ -631,35 +629,20 @@ onUnmounted(() => {
           </div>
         </template>
 
-        <p v-else class="catalog-empty">{{ t('catalog.empty') }}</p>
-
-        <nav
-          v-if="mobileTotalPages > 1 && !isInitialLoad && products.length"
-          class="catalog-mobile-pagination"
-          :aria-label="catalogPageLabel"
-        >
-          <button
-            type="button"
-            class="catalog-mobile-pagination__btn"
-            :disabled="mobilePage <= 1 || pending"
-            @click="goMobilePage(mobilePage - 1)"
-          >
-            {{ t('catalog.pagePrev') }}
+        <div v-else class="catalog-empty">
+          <p>{{ t('catalog.empty') }}</p>
+          <button type="button" class="catalog-load-more" @click="clearFilters">
+            {{ t('catalog.clearFilters') }}
           </button>
-          <span class="catalog-mobile-pagination__label">{{ catalogPageLabel }}</span>
-          <button
-            type="button"
-            class="catalog-mobile-pagination__btn"
-            :disabled="mobilePage >= mobileTotalPages || pending"
-            @click="goMobilePage(mobilePage + 1)"
-          >
-            {{ t('catalog.pageNext') }}
-          </button>
-        </nav>
+        </div>
 
-        <button v-if="hasMore && !isInitialLoad" type="button" class="catalog-load-more catalog-load-more--desktop" :disabled="pending" @click="loadMore">
-          {{ t('catalog.loadMore') }}
-        </button>
+        <UiPagination
+          :page="page"
+          :total-pages="totalPages"
+          :disabled="pending"
+          label="Paginación del catálogo"
+          @update:page="goToPage"
+        />
       </section>
   </div>
 </template>
@@ -670,12 +653,12 @@ onUnmounted(() => {
   overflow-x: clip;
 }
 
-.catalog-empty {
-  margin: 0;
-  padding: 64px 16px;
-  text-align: center;
+.catalog-range {
+  margin: 0 0 18px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.06em;
   color: var(--white-dim);
-  overflow-wrap: anywhere;
 }
 
 .catalog-price-pair {

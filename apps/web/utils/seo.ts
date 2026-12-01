@@ -1,7 +1,7 @@
 export const BRAND = 'LUXTIMEE';
 export const CANONICAL_ORIGIN = 'https://www.luxtimee.com';
 export const DEFAULT_TITLE = 'LUXTIMEE — Relojes de lujo';
-export const DEFAULT_DESCRIPTION = 'Relojes de lujo con stock real en Colombia. Compra en línea y confirma tu pedido por WhatsApp.';
+export const DEFAULT_DESCRIPTION = 'Relojes de lujo con stock real en Colombia. Compra en línea. Por WhatsApp solo confirmamos pedidos, pagos y garantías.';
 export const DEFAULT_OG_IMAGE_PATH = '/og-image.png';
 export const DEFAULT_OG_IMAGE_ALT = 'LUXTIMEE — relojes de lujo en Colombia';
 
@@ -69,7 +69,7 @@ export function shouldEmitCanonical(path: string) {
 export const PAGE_SEO: Record<string, PageSeo> = {
   '/': {
     title: 'Relojes de lujo en Bucaramanga y Piedecuesta | LUXTIMEE',
-    description: 'Relojes de lujo con stock real en Piedecuesta y Bucaramanga. Fotos reales, precio en pesos y envío a toda Colombia. Confirmas tu pedido por WhatsApp.',
+    description: 'Relojes de lujo con stock real en Piedecuesta y Bucaramanga. Fotos reales, precio en pesos y envío a toda Colombia. Por WhatsApp solo confirmamos el pedido y el pago.',
   },
   '/catalogo': {
     title: 'Catálogo de relojes de lujo en Colombia | LUXTIMEE',
@@ -89,7 +89,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   },
   '/checkout': {
     title: 'Checkout — LUXTIMEE',
-    description: 'Completa tus datos de entrega y confirma la compra de tu reloj LUXTIMEE por WhatsApp.',
+    description: 'Completa tus datos de entrega. Por WhatsApp solo confirmamos tu pedido y verificamos el pago.',
     breadcrumbs: [
       { name: 'Inicio', path: '/' },
       { name: 'Checkout', path: '/checkout' },
@@ -118,7 +118,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   },
   '/mayoristas/checkout': {
     title: 'Checkout mayorista — LUXTIMEE',
-    description: 'Confirma la entrega de tu pedido mayorista LUXTIMEE y cierra la compra por WhatsApp.',
+    description: 'Confirma la entrega de tu pedido mayorista. Por WhatsApp solo verificamos el pedido y el pago.',
   },
   '/relojeria-bucaramanga': {
     title: 'Relojería en Bucaramanga y Piedecuesta | LUXTIMEE',
@@ -130,7 +130,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   },
   '/sorteos': {
     title: 'Sorteos exclusivos — LUXTIMEE',
-    description: 'Sorteos exclusivos LUXTIMEE para quienes adquieren una pieza. Registro por WhatsApp y reglas claras.',
+    description: 'Sorteos exclusivos LUXTIMEE para quienes adquieren una pieza. El registro queda al confirmar el pedido y el pago.',
     breadcrumbs: [
       { name: 'Inicio', path: '/' },
       { name: 'Sorteos', path: '/sorteos' },
