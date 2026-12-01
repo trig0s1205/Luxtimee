@@ -115,6 +115,7 @@ export default {
     loading: 'Loading catalog…',
     empty: 'No watches match these filters.',
     loadMore: 'Load more',
+    showing: 'Showing {start}–{end} of {total} watches',
     pagePrev: 'Previous',
     pageNext: 'Next',
     pageOf: 'Page {current} of {total}',

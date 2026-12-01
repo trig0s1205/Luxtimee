@@ -115,6 +115,7 @@ export default {
     loading: 'Cargando catálogo…',
     empty: 'No hay relojes con estos filtros.',
     loadMore: 'Cargar más',
+    showing: 'Mostrando {start}–{end} de {total} relojes',
     pagePrev: 'Anterior',
     pageNext: 'Siguiente',
     pageOf: 'Página {current} de {total}',

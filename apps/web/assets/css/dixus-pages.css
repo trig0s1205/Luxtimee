@@ -744,26 +744,6 @@
   background: var(--black-2);
 }
 
-.catalog-load-more {
-  display: block;
-  margin: 40px auto 0;
-  padding: 14px 42px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: var(--white);
-  font-family: var(--font-body);
-  font-size: 11px;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.catalog-load-more:hover {
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
-}
-
 .catalog-encargo {
   padding: 60px;
   text-align: center;
@@ -2276,14 +2256,6 @@ body.cart-scroll-lock {
   display: grid;
 }
 
-.catalog-mobile-pagination {
-  display: none;
-}
-
-.catalog-load-more--desktop {
-  display: block;
-}
-
 @media (max-width: 768px) {
   .catalog-grid--desktop {
     display: none !important;
@@ -2315,51 +2287,6 @@ body.cart-scroll-lock {
     flex: 0 0 calc(50% - 5px);
     scroll-snap-align: start;
     min-width: 0;
-  }
-
-  .catalog-mobile-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 8px 16px 28px;
-  }
-
-  .catalog-mobile-pagination__btn {
-    padding: 10px 16px;
-    border: 1px solid rgba(200, 169, 110, 0.35);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--gold);
-    font-family: var(--font-body);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background 0.2s ease, opacity 0.2s ease;
-  }
-
-  .catalog-mobile-pagination__btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
-  .catalog-mobile-pagination__btn:not(:disabled):hover {
-    background: rgba(200, 169, 110, 0.1);
-  }
-
-  .catalog-mobile-pagination__label {
-    font-family: var(--font-body);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    color: var(--white-dim);
-    text-align: center;
-    min-width: 8rem;
-  }
-
-  .catalog-load-more--desktop {
-    display: none !important;
   }
 
   .products-grid,
@@ -2689,12 +2616,6 @@ body.cart-scroll-lock {
   .products-grid,
   .catalog-grid {
     gap: 3px;
-  }
-
-  .catalog-load-more {
-    width: calc(100% - 24px);
-    max-width: 320px;
-    min-height: 48px;
   }
 
   .manifesto-section,
