@@ -1,0 +1,77 @@
+# Proyecto aparte de producción. Directorio en el servidor: ~/luxtimee-staging
+# Nunca montar ni leer ~/luxtimee/.env.
+# La red es la de Caddy de producción (external). El nombre real se detecta
+# y se escribe en LUXTIMEE_DOCKER_NETWORK. No adivinar luxtimee_luxtimee.
+
+name: luxtimee-staging
+
+services:
+  staging-api:
+    image: ${API_IMAGE:?Defina API_IMAGE en .env (tag sha-…, no latest)}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      APP_ENV: staging
+      HOST: 0.0.0.0
+      PORT: "3000"
+      NODE_OPTIONS: ${NODE_OPTIONS:---max-old-space-size=256}
+    mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - staging_uploads:/app/apps/api/uploads
+    networks:
+      - prod
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/v1/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+  # Solo si no hay un segundo proyecto Supabase. No es el camino por defecto.
+  # Activar: docker compose --profile local-db up -d
+  # No publica puertos en el host.
+  staging-db:
+    profiles: ["local-db"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${LOCAL_DB_USER:-staging}
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Defina LOCAL_DB_PASSWORD para el perfil local-db}
+      POSTGRES_DB: ${LOCAL_DB_NAME:-staging}
+    mem_limit: 256m
+    volumes:
+      - staging_pg:/var/lib/postgresql/data
+    networks:
+      - prod
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LOCAL_DB_USER:-staging} -d ${LOCAL_DB_NAME:-staging}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  prod:
+    external: true
+    name: ${LUXTIMEE_DOCKER_NETWORK:?Defina LUXTIMEE_DOCKER_NETWORK (red real de Caddy)}
+
+volumes:
+  staging_uploads:
+  staging_pg:

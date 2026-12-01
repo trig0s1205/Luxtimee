@@ -21,3 +21,17 @@
 		format json
 	}
 }
+
+# Staging. Host fijo a propósito: no usar {$STAGING_API_DOMAIN}.
+# Si el contenedor staging-api está apagado, solo este sitio responde 502.
+staging-api.luxtimee.com {
+	encode zstd gzip
+	request_body {
+		max_size 130MB
+	}
+	reverse_proxy staging-api:3000
+	log {
+		output stdout
+		format json
+	}
+}

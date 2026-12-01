@@ -192,6 +192,7 @@ async function logout() {
 
 
 <template>
+  <LayoutStagingBanner />
   <UiStorefrontRouteProgress />
 
   <div class="admin-layout admin-shell">

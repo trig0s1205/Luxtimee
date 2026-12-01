@@ -10,6 +10,7 @@ VPS recomendado: Vultr High Frequency, **Atlanta**, 1 vCPU / **2 GB** / 64 GB NV
 | [`CHECKLIST-PREVIA.md`](./CHECKLIST-PREVIA.md) | Viernes: qué reunir antes de pagar Vultr |
 | [`RUNBOOK-SABADO.md`](./RUNBOOK-SABADO.md) | Paso a paso con tiempos el día del lanzamiento |
 | Este README | Scripts, variables y alternativa manual |
+| [`docs/staging.md`](../../docs/staging.md) | Staging en el mismo VPS, sin tocar producción |
 
 Plan B (sin VPS): `deploy/render/` (arranque en frío, 512 MB).
 

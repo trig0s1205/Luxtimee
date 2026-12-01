@@ -5,29 +5,17 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { expandConfiguredOrigins, isOriginAllowed } from './common/cors-origin';
 import { AbuseGuardMiddleware } from './common/middleware/abuse-guard.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.set('trust proxy', 1);
   const isProd = process.env.NODE_ENV === 'production';
-  const frontendOrigins = (process.env.FRONTEND_URL ?? '')
-    .split(',')
-    .map((url) => url.trim().replace(/\/$/, ''))
-    .filter(Boolean);
-  const allowedOrigins = new Set(frontendOrigins);
-  for (const origin of frontendOrigins) {
-    try {
-      const parsed = new URL(origin);
-      if (parsed.hostname.startsWith('www.')) {
-        allowedOrigins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}`);
-      } else {
-        allowedOrigins.add(`${parsed.protocol}//www.${parsed.hostname}`);
-      }
-    } catch {
-      /* ignore */
-    }
-  }
+  const allowedOrigins = expandConfiguredOrigins(
+    (process.env.FRONTEND_URL ?? '').split(','),
+  );
+  const appEnv = process.env.APP_ENV || process.env.LUXTIMEE_ENV;
 
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads',
@@ -79,7 +67,7 @@ async function bootstrap() {
   app.enableCors({
     origin: isProd
       ? (origin, callback) => {
-          if (!origin || allowedOrigins.has(origin)) {
+          if (isOriginAllowed(origin, { allowedOrigins, appEnv })) {
             callback(null, true);
             return;
           }
