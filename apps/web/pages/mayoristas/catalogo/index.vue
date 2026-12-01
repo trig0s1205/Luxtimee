@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import type { PaginatedResponse, WatchPublicDto } from '@luxtime/shared';
+import type { WholesaleBestSellerDto } from '@luxtime/shared';
 
 definePageMeta({ middleware: ['wholesale'] });
+
+const { t } = useLocale();
 
 const PAGE_SIZE = 24;
 
@@ -17,6 +19,7 @@ async function onLogout() {
 const searchInput = ref('');
 const searchQuery = ref('');
 const page = ref(1);
+const sort = ref<'newest' | 'best_sellers'>('newest');
 let searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
 function onSearchInput() {
@@ -33,20 +36,30 @@ function clearSearch() {
   page.value = 1;
 }
 
-const wholesaleKey = computed(() => `wholesale-catalog-${searchQuery.value}-${page.value}`);
+const wholesaleKey = computed(() => `wholesale-catalog-${searchQuery.value}-${page.value}-${sort.value}`);
 
 const { data, pending, refresh, error } = await useAsyncData(
   wholesaleKey,
   () => catalog.listWholesaleCatalog({
     page: page.value,
     limit: PAGE_SIZE,
-    sort: 'newest',
+    sort: sort.value,
     available: 'true',
     search: searchQuery.value.trim() || undefined,
   }),
   { server: false, watch: [wholesaleKey] },
 );
 
+const {
+  data: bestData,
+  pending: bestPending,
+} = await useAsyncData(
+  'wholesale-best-sellers',
+  () => catalog.listWholesaleBestSellers(90, 24),
+  { server: false, default: () => [] as WholesaleBestSellerDto[] },
+);
+
+const bestSellers = computed(() => bestData.value ?? []);
 const watches = computed(() => data.value?.data ?? []);
 const total = computed(() => data.value?.total ?? 0);
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
@@ -93,6 +106,14 @@ function goToPage(next: number) {
         <span v-if="!pending" class="wholesale-chip wholesale-chip--gold">{{ total }} relojes</span>
       </div>
 
+      <label class="wholesale-sort">
+        <span>{{ t('wholesaleCatalog.sortLabel') }}</span>
+        <select v-model="sort" @change="page = 1">
+          <option value="newest">{{ t('wholesaleCatalog.sortNewest') }}</option>
+          <option value="best_sellers">{{ t('wholesaleCatalog.sortBest') }}</option>
+        </select>
+      </label>
+
       <div class="wholesale-search-wrap">
         <svg class="wholesale-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
@@ -116,6 +137,11 @@ function goToPage(next: number) {
         </button>
       </div>
     </header>
+
+    <div v-if="bestPending" class="best-skeleton" aria-hidden="true">
+      <span /><span /><span /><span />
+    </div>
+    <WholesaleBestSellers v-else :items="bestSellers" />
 
     <div v-if="pending" class="wholesale-catalog__status">Cargando catálogo...</div>
     <p v-else-if="error" class="wholesale-catalog__status">No se pudo cargar el catálogo. Intenta de nuevo.</p>
@@ -162,6 +188,7 @@ function goToPage(next: number) {
   max-width: 1320px;
   margin: 0 auto;
   padding: 20px 20px 48px;
+  overflow-x: clip;
 }
 
 .wholesale-catalog__toolbar {
@@ -277,6 +304,46 @@ function goToPage(next: number) {
   cursor: pointer;
 }
 
+.wholesale-sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(20, 20, 20, 0.62);
+}
+
+.wholesale-sort select {
+  border: 1px solid rgba(200, 169, 110, 0.4);
+  background: transparent;
+  color: inherit;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.best-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.best-skeleton span {
+  display: block;
+  height: 220px;
+  background: linear-gradient(90deg, #f3ead8 25%, #efe2c8 50%, #f3ead8 75%);
+  background-size: 200% 100%;
+  animation: best-shimmer 1.2s infinite;
+}
+
+@keyframes best-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
 .wholesale-catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -319,9 +386,19 @@ function goToPage(next: number) {
   color: rgba(20, 20, 20, 0.55);
 }
 
+@media (min-width: 900px) {
+  .best-skeleton {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1024px) {
   .wholesale-catalog {
     padding: 24px 32px 56px;
+  }
+
+  .best-skeleton {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .wholesale-catalog-grid {

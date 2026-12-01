@@ -1,4 +1,4 @@
-import type { BrandDto, CatalogListQuery, PaginatedResponse, WatchPublicDto } from '@luxtime/shared';
+import type { BrandDto, CatalogListQuery, PaginatedResponse, WatchPublicDto, WholesaleBestSellerDto } from '@luxtime/shared';
 import { API_TIMEOUT_MS } from '~/utils/api-timeout';
 import { sanitizeCatalogQuery } from '~/utils/catalog-filters';
 import { filterMockCatalog, findMockWatchBySlug, isLocalCatalogBase } from '~/utils/mock-catalog';
@@ -92,6 +92,15 @@ export function useCatalogData() {
     });
   }
 
+  async function listWholesaleBestSellers(days = 90, limit = 24) {
+    const baseUrl = useApiBaseUrl();
+    return apiFetch<WholesaleBestSellerDto[]>(`${baseUrl}/catalog/wholesale/best-sellers`, {
+      query: { days, limit },
+      credentials: 'include',
+      timeout: API_TIMEOUT_MS,
+    });
+  }
+
   async function getWholesaleBySlug(slug: string) {
     const baseUrl = useApiBaseUrl();
     return apiFetch<WatchPublicDto>(`${baseUrl}/catalog/wholesale/${slug}`, {
@@ -108,6 +117,7 @@ export function useCatalogData() {
     getBestSellers,
     getRelated,
     listWholesaleCatalog,
+    listWholesaleBestSellers,
     getWholesaleBySlug,
   };
 }

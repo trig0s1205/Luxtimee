@@ -5,10 +5,19 @@ import { findWatchIdsByFlexibleSkuSearch } from '../common/utils/sku-search.util
 import { buildWatchTextSearchOr } from '../common/utils/watch-text-search.util';
 import { CatalogQueryDto } from './dto/catalog-query.dto';
 import { DRAFT_WATCH_MODEL } from '../watches/utils/watch-pending.util';
+import {
+  COUNTABLE_ORDER_STATUSES,
+  orderBestSellerIds,
+  pickInStock,
+  popularityKey,
+  type WatchSaleAggregate,
+} from './best-seller-rank';
 
 @Injectable()
 export class CatalogService {
   private readonly logger = new Logger(CatalogService.name);
+  private readonly bestSellerCache = new Map<number, { at: number; rows: WatchSaleAggregate[] }>();
+  private readonly bestSellerTtlMs = 10 * 60 * 1000;
 
   constructor(private prisma: PrismaService) {}
 
@@ -370,6 +379,9 @@ export class CatalogService {
     const limit = Math.min(200, Math.max(1, query.limit ?? 12));
     const skip = (page - 1) * limit;
     const where = await this.buildWhere(query);
+    if (query.sort === 'best_sellers') {
+      return this.listWholesaleByPopularity(where, page, limit, skip);
+    }
     const orderBy = this.buildOrderBy(query.sort);
 
     const [data, total] = await Promise.all([
@@ -412,5 +424,124 @@ export class CatalogService {
 
     if (!watch) throw new NotFoundException('Producto no encontrado');
     return this.mapWholesaleWatch(watch);
+  }
+
+  async findWholesaleBestSellers(days = 90, limit = 24) {
+    const safeDays = Math.min(365, Math.max(1, days || 90));
+    const safeLimit = Math.min(48, Math.max(1, limit || 24));
+    const ranked = orderBestSellerIds(await this.loadBestSellerAggregates(safeDays));
+    if (!ranked.length) return [];
+    const watches = await this.prisma.watch.findMany({
+      where: {
+        id: { in: ranked },
+        ...this.publicCatalogWhere(),
+      },
+      include: {
+        brand: true,
+        category: true,
+        warrantyTemplate: true,
+        careTemplate: true,
+      },
+    });
+    const stockById = new Map(watches.map((watch) => [watch.id, watch.stock]));
+    const ids = pickInStock(ranked, stockById, safeLimit);
+    const byId = new Map(watches.map((watch) => [watch.id, watch]));
+    return ids.flatMap((id, index) => {
+      const watch = byId.get(id);
+      if (!watch) return [];
+      const rank = index + 1;
+      return [{
+        ...this.mapWholesaleWatch(watch),
+        rank,
+        popularity: popularityKey(rank),
+      }];
+    });
+  }
+
+  private async listWholesaleByPopularity(
+    where: Prisma.WatchWhereInput,
+    page: number,
+    limit: number,
+    skip: number,
+  ) {
+    const [matches, ranked] = await Promise.all([
+      this.prisma.watch.findMany({
+        where,
+        select: { id: true, createdAt: true },
+      }),
+      this.loadBestSellerAggregates(90),
+    ]);
+    const order = orderBestSellerIds(ranked);
+    const rankIndex = new Map(order.map((id, index) => [id, index]));
+    matches.sort((a, b) => {
+      const left = rankIndex.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+      const right = rankIndex.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+      if (left !== right) return left - right;
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
+    const pageIds = matches.slice(skip, skip + limit).map((row) => row.id);
+    const watches = pageIds.length
+      ? await this.prisma.watch.findMany({
+          where: { id: { in: pageIds } },
+          include: {
+            brand: true,
+            category: true,
+            warrantyTemplate: true,
+            careTemplate: true,
+          },
+        })
+      : [];
+    const byId = new Map(watches.map((watch) => [watch.id, watch]));
+    return {
+      data: pageIds
+        .map((id) => byId.get(id))
+        .filter((watch): watch is NonNullable<typeof watch> => !!watch)
+        .map((watch) => this.mapWholesaleWatch(watch)),
+      total: matches.length,
+      page,
+      limit,
+    };
+  }
+
+  private async loadBestSellerAggregates(days: number) {
+    const cached = this.bestSellerCache.get(days);
+    if (cached && Date.now() - cached.at < this.bestSellerTtlMs) return cached.rows;
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const rows = await this.prisma.$queryRaw<WatchSaleAggregate[]>(Prisma.sql`
+      SELECT
+        oi."watchId" AS "watchId",
+        COALESCE(SUM(oi.quantity) FILTER (
+          WHERE COALESCE(o."paidAt", o."deliveredAt", o."createdAt") >= ${since}
+        ), 0)::int AS "unitsWindow",
+        COALESCE(COUNT(DISTINCT o.id) FILTER (
+          WHERE COALESCE(o."paidAt", o."deliveredAt", o."createdAt") >= ${since}
+        ), 0)::int AS "ordersWindow",
+        MAX(COALESCE(o."paidAt", o."deliveredAt", o."createdAt")) FILTER (
+          WHERE COALESCE(o."paidAt", o."deliveredAt", o."createdAt") >= ${since}
+        ) AS "lastWindow",
+        COALESCE(SUM(oi.quantity), 0)::int AS "unitsAll",
+        COUNT(DISTINCT o.id)::int AS "ordersAll",
+        MAX(COALESCE(o."paidAt", o."deliveredAt", o."createdAt")) AS "lastAll"
+      FROM "OrderItem" oi
+      INNER JOIN "Order" o ON o.id = oi."orderId"
+      LEFT JOIN "SaleReceipt" sr ON sr."orderId" = o.id
+      WHERE o.stage = 'ORDER'
+        AND o.status::text IN (${Prisma.join(COUNTABLE_ORDER_STATUSES)})
+        AND o."canceledAt" IS NULL
+        AND sr."voidedAt" IS NULL
+        AND oi.quantity > 0
+      GROUP BY oi."watchId"
+    `);
+    const normalized = rows.map((row) => ({
+      ...row,
+      unitsWindow: Number(row.unitsWindow),
+      ordersWindow: Number(row.ordersWindow),
+      unitsAll: Number(row.unitsAll),
+      ordersAll: Number(row.ordersAll),
+      lastWindow: row.lastWindow ? new Date(row.lastWindow) : null,
+      lastAll: row.lastAll ? new Date(row.lastAll) : null,
+    }));
+    this.bestSellerCache.set(days, { at: Date.now(), rows: normalized });
+    return normalized;
   }
 }

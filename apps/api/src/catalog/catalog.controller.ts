@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { CatalogQueryDto } from './dto/catalog-query.dto';
+import { WholesaleBestSellersQueryDto } from './dto/wholesale-best-sellers-query.dto';
 import { CACHE_TAGS, Cacheable } from '../common/cache/cache.decorator';
 import { Public } from '../common/decorators/metadata.decorators';
 import { FinancialStripInterceptor } from '../common/interceptors/financial-strip.interceptor';
@@ -49,6 +50,12 @@ export class CatalogController {
   @UseGuards(WholesaleAccessGuard)
   listWholesale(@Query() query: CatalogQueryDto) {
     return this.catalogService.listWholesale(query);
+  }
+
+  @Get('wholesale/best-sellers')
+  @UseGuards(WholesaleAccessGuard)
+  wholesaleBestSellers(@Query() query: WholesaleBestSellersQueryDto) {
+    return this.catalogService.findWholesaleBestSellers(query.days, query.limit);
   }
 
   @Get('wholesale/:slug')
