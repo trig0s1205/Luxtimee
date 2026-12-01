@@ -42,7 +42,6 @@ const navLinks = computed<NavLinkItem[]>(() => [
   { label: t('nav.collection'), to: '/catalogo', highlight: true },
   { label: t('nav.wholesale'), to: '/mayoristas' },
   { label: t('nav.about'), to: '/', sectionId: 'nosotros' },
-  { label: t('nav.contact'), to: '/', sectionId: 'contacto' },
 ]);
 
 async function onNavLinkClick(link: NavLinkItem, event: MouseEvent) {

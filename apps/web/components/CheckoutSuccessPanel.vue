@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import QRCode from 'qrcode';
+import { WHATSAPP_CHECKOUT_NOTE } from '~/utils/whatsapp-copy';
 
 const props = defineProps<{
   whatsappUrl: string;
@@ -61,6 +62,7 @@ watch(handoffUrl, () => {
     <p class="checkout-success__badge">Pedido registrado</p>
     <h2 class="checkout-success__title">Ya tenemos tu intención de compra</h2>
     <p v-if="orderId" class="checkout-success__id">Referencia: {{ orderId }}</p>
+    <p class="checkout-success__body">{{ WHATSAPP_CHECKOUT_NOTE }}</p>
 
     <template v-if="isMobile">
       <p class="checkout-success__body">

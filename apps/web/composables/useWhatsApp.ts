@@ -39,7 +39,7 @@ export function useWhatsApp() {
     await loadSettings(true);
     const target = buildUrl(message, options);
     if (!target) {
-      toast.warning('WhatsApp no está configurado. Escríbenos desde la sección de contacto.');
+      toast.warning('WhatsApp no está configurado.');
       return false;
     }
     openWhatsAppChat(target);

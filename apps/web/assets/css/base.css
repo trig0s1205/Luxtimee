@@ -1015,6 +1015,13 @@ section.lux-collection.lux-collection--flush-top {
   max-width: 320px;
 }
 
+.footer-whatsapp-note {
+  margin-top: 14px;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  max-width: 360px !important;
+}
+
 .footer-col h4 {
   font-family: var(--font-body);
   font-size: 10px;
@@ -1120,10 +1127,32 @@ section.lux-collection.lux-collection--flush-top {
 }
 
 /* —— WhatsApp float —— */
-.whatsapp-float {
+.whatsapp-float-wrap {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 99999;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 24px));
+}
+
+.whatsapp-float-note {
+  margin: 0;
+  padding: 8px 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--white-dim);
+  background: var(--black-2);
+  border: 1px solid rgba(200, 169, 110, 0.28);
+  border-radius: 2px;
+}
+
+.whatsapp-float {
+  position: static;
+  flex: 0 0 auto;
   z-index: 99999;
   width: 44px;
   height: 44px;

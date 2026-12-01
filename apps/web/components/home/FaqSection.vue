@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { HomepageFaqConfig } from '@luxtime/shared';
+import { WHATSAPP_FAQ_ITEM } from '~/utils/whatsapp-copy';
 
 const props = defineProps<{ config: HomepageFaqConfig }>();
 
-const visibleItems = computed(() =>
-  props.config.items.filter((item) => item.question.trim() && item.answer.trim()),
-);
+const visibleItems = computed(() => {
+  const items = props.config.items.filter((item) => item.question.trim() && item.answer.trim());
+  const hasPolicy = items.some((item) => item.question.trim() === WHATSAPP_FAQ_ITEM.question);
+  return hasPolicy ? items : [...items, WHATSAPP_FAQ_ITEM];
+});
 </script>
 
 <template>
