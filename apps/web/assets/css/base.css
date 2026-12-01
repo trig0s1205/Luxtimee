@@ -1150,6 +1150,33 @@ section.lux-collection.lux-collection--flush-top {
   border-radius: 2px;
 }
 
+.whatsapp-float-note--short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .whatsapp-float-wrap {
+    gap: 6px;
+    max-width: calc(100vw - 16px);
+  }
+
+  .whatsapp-float-note--full {
+    display: none;
+  }
+
+  .whatsapp-float-note--short {
+    display: block;
+    padding: 4px 8px;
+    max-width: 170px;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  main {
+    padding-bottom: 72px;
+  }
+}
+
 .whatsapp-float {
   position: static;
   flex: 0 0 auto;

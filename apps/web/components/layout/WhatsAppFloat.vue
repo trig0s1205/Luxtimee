@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { WHATSAPP_BUTTON_LABEL, WHATSAPP_GENERIC_PREFILL, WHATSAPP_NOTICE } from '~/utils/whatsapp-copy';
+import {
+  WHATSAPP_BUTTON_LABEL,
+  WHATSAPP_FLOAT_SHORT,
+  WHATSAPP_GENERIC_PREFILL,
+  WHATSAPP_NOTICE,
+} from '~/utils/whatsapp-copy';
 
 const route = useRoute();
 const { buildUrl, loadSettings, hasWhatsApp, openChat } = useWhatsApp();
@@ -25,7 +30,8 @@ async function onClick(event: MouseEvent) {
 
 <template>
   <div v-if="visible && waUrl" class="whatsapp-float-wrap">
-    <p class="whatsapp-float-note">{{ WHATSAPP_NOTICE }}</p>
+    <p class="whatsapp-float-note whatsapp-float-note--full">{{ WHATSAPP_NOTICE }}</p>
+    <p class="whatsapp-float-note whatsapp-float-note--short">{{ WHATSAPP_FLOAT_SHORT }}</p>
     <a
       :href="waUrl"
       class="whatsapp-float"

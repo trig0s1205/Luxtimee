@@ -2,6 +2,8 @@ import { buildWaMeLink, parseWhatsAppUrl } from './whatsapp-open';
 
 export const WHATSAPP_BUTTON_LABEL = 'WhatsApp: pedidos, pagos y garantías';
 
+export const WHATSAPP_FLOAT_SHORT = 'Solo pedidos, pagos y garantías';
+
 export const WHATSAPP_NOTICE =
   'Nuestro WhatsApp es solo para confirmar pedidos, verificar pagos y atender reclamos o garantías. Las fotos, precios y disponibilidad de cada reloj están en el catálogo de la página. No enviamos fotos ni videos por WhatsApp.';
 
