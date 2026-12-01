@@ -3,8 +3,8 @@ import type { PackagingPhotoDto, WatchPublicDto } from '@luxtime/shared';
 import { watch as watchRef } from 'vue';
 import { formatCop } from '~/utils/format';
 import { absoluteAssetUrl, productJsonLd } from '~/utils/seo';
-import { buildProductWhatsappMessage } from '~/utils/product-whatsapp';
 import { STOREFRONT_CACHE_MS } from '~/utils/storefront-cache';
+import { WHATSAPP_PRODUCT_NOTE } from '~/utils/whatsapp-copy';
 import { visiblePackagingPhotos } from '~/utils/packaging-gallery';
 import { PACKAGING_PHOTOS_KEY } from '~/composables/usePackagingPhotos';
 
@@ -15,7 +15,6 @@ const { fetchPhotos: fetchPackagingPhotos } = usePackagingPhotos();
 const cart = useCartStore();
 const analytics = useAnalytics();
 const { t } = useLocale();
-const { openChat, loadSettings } = useWhatsApp();
 const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
 
 const { data: watch, error, pending, refresh } = await useCachedAsyncData(
@@ -62,7 +61,6 @@ watchRef(slug, () => {
 });
 
 onMounted(() => {
-  void loadSettings();
   if (watch.value) void refresh();
   void refreshRelated();
 });
@@ -114,14 +112,6 @@ function addToCart() {
   analytics.track('add_to_cart', { slug: watch.value.slug });
 }
 
-function buyOnWhatsApp() {
-  if (!watch.value) return;
-  void openChat(buildProductWhatsappMessage({
-    brand: watch.value.brand.name,
-    model: watch.value.model,
-    sku: watch.value.sku,
-  }), { prefix: false });
-}
 </script>
 
 <template>
@@ -165,10 +155,8 @@ function buyOnWhatsApp() {
             <button type="button" class="btn-add-to-cart" :disabled="watch.stock === 0" @click="addToCart">
               Agregar al carrito
             </button>
-            <button type="button" class="btn-whatsapp" @click="buyOnWhatsApp">
-              {{ t('product.whatsapp') }}
-            </button>
           </div>
+          <p class="product-whatsapp-note">{{ WHATSAPP_PRODUCT_NOTE }}</p>
           <button
             v-if="packagingPhotos.length"
             type="button"
@@ -261,6 +249,14 @@ function buyOnWhatsApp() {
 
 .product-skeleton--card {
   aspect-ratio: 3 / 4;
+}
+
+.product-whatsapp-note {
+  margin: 12px 0 0;
+  max-width: 36rem;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--white-dim);
 }
 
 .product-packaging-link {

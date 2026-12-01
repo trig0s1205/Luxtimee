@@ -744,9 +744,17 @@
   background: var(--black-2);
 }
 
-.catalog-load-more {
+.catalog-empty {
+  padding: 64px 16px;
+  text-align: center;
+  color: var(--white-dim);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.catalog-empty .catalog-load-more {
   display: block;
-  margin: 40px auto 0;
+  margin: 16px auto 0;
   padding: 14px 42px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -756,19 +764,11 @@
   letter-spacing: 0.25em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.3s;
 }
 
-.catalog-load-more:hover {
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
-}
-
-.catalog-encargo {
-  padding: 60px;
-  text-align: center;
-  background: var(--black);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+.catalog-empty p {
+  margin: 0 auto 8px;
+  max-width: 28rem;
 }
 
 /* —— Product modal —— */
@@ -971,23 +971,6 @@
 .btn-add-to-cart:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.btn-whatsapp {
-  padding: 14px 24px;
-  background: transparent;
-  border: var(--border-hairline);
-  color: var(--white);
-  font-family: var(--font-body);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.btn-whatsapp:hover {
-  border-color: var(--gold);
-  color: var(--gold);
 }
 
 .detail-experience {
@@ -1863,6 +1846,15 @@ body.cart-scroll-lock {
   margin: 14px 0 18px;
 }
 
+.product-whatsapp-note {
+  margin: 12px 0 0;
+  max-width: 36rem;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--white-dim);
+}
+
 .product-stock-note {
   margin: -8px 0 16px;
   font-family: var(--font-body);
@@ -2276,14 +2268,6 @@ body.cart-scroll-lock {
   display: grid;
 }
 
-.catalog-mobile-pagination {
-  display: none;
-}
-
-.catalog-load-more--desktop {
-  display: block;
-}
-
 @media (max-width: 768px) {
   .catalog-grid--desktop {
     display: none !important;
@@ -2315,51 +2299,6 @@ body.cart-scroll-lock {
     flex: 0 0 calc(50% - 5px);
     scroll-snap-align: start;
     min-width: 0;
-  }
-
-  .catalog-mobile-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 8px 16px 28px;
-  }
-
-  .catalog-mobile-pagination__btn {
-    padding: 10px 16px;
-    border: 1px solid rgba(200, 169, 110, 0.35);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--gold);
-    font-family: var(--font-body);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background 0.2s ease, opacity 0.2s ease;
-  }
-
-  .catalog-mobile-pagination__btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
-  .catalog-mobile-pagination__btn:not(:disabled):hover {
-    background: rgba(200, 169, 110, 0.1);
-  }
-
-  .catalog-mobile-pagination__label {
-    font-family: var(--font-body);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    color: var(--white-dim);
-    text-align: center;
-    min-width: 8rem;
-  }
-
-  .catalog-load-more--desktop {
-    display: none !important;
   }
 
   .products-grid,
@@ -2569,8 +2508,7 @@ body.cart-scroll-lock {
     align-items: stretch;
   }
 
-  .btn-add-to-cart,
-  .btn-whatsapp {
+  .btn-add-to-cart {
     width: 100%;
     justify-content: center;
     min-height: 48px;
@@ -2689,12 +2627,6 @@ body.cart-scroll-lock {
   .products-grid,
   .catalog-grid {
     gap: 3px;
-  }
-
-  .catalog-load-more {
-    width: calc(100% - 24px);
-    max-width: 320px;
-    min-height: 48px;
   }
 
   .manifesto-section,

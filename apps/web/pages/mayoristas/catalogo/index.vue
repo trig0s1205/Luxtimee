@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { WholesaleBestSellerDto } from '@luxtime/shared';
+import { CATALOG_PAGE_SIZE, catalogRange, catalogTotalPages, parseCatalogPage } from '~/utils/catalog-pagination';
 
 definePageMeta({ middleware: ['wholesale'] });
 
 const { t } = useLocale();
-
-const PAGE_SIZE = 24;
-
+const route = useRoute();
+const router = useRouter();
 const catalog = useCatalogData();
 const cart = useWholesaleCartStore();
 const { session, logout, isAuthed, loaded } = useWholesaleSession();
@@ -18,22 +18,35 @@ async function onLogout() {
 
 const searchInput = ref('');
 const searchQuery = ref('');
-const page = ref(1);
+const page = ref(parseCatalogPage(route.query.page));
 const sort = ref<'newest' | 'best_sellers'>('newest');
 let searchDebounce: ReturnType<typeof setTimeout> | null = null;
+
+function pageQuery(next: number) {
+  const query = { ...route.query };
+  if (next <= 1) delete query.page;
+  else query.page = String(next);
+  return query;
+}
+
+function resetPage() {
+  if (page.value === 1 && route.query.page == null) return;
+  page.value = 1;
+  void router.replace({ query: pageQuery(1) });
+}
 
 function onSearchInput() {
   if (searchDebounce) clearTimeout(searchDebounce);
   searchDebounce = setTimeout(() => {
     searchQuery.value = searchInput.value;
-    page.value = 1;
+    resetPage();
   }, 300);
 }
 
 function clearSearch() {
   searchInput.value = '';
   searchQuery.value = '';
-  page.value = 1;
+  resetPage();
 }
 
 const wholesaleKey = computed(() => `wholesale-catalog-${searchQuery.value}-${page.value}-${sort.value}`);
@@ -42,7 +55,7 @@ const { data, pending, refresh, error } = await useAsyncData(
   wholesaleKey,
   () => catalog.listWholesaleCatalog({
     page: page.value,
-    limit: PAGE_SIZE,
+    limit: CATALOG_PAGE_SIZE,
     sort: sort.value,
     available: 'true',
     search: searchQuery.value.trim() || undefined,
@@ -62,7 +75,9 @@ const {
 const bestSellers = computed(() => bestData.value ?? []);
 const watches = computed(() => data.value?.data ?? []);
 const total = computed(() => data.value?.total ?? 0);
-const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
+const totalPages = computed(() => catalogTotalPages(total.value));
+const range = computed(() => catalogRange(page.value, total.value));
+const rangeLabel = computed(() => `Mostrando ${range.value.start}–${range.value.end} de ${range.value.total} relojes`);
 
 useLiveRefresh(() => refresh(), { intervalMs: 0 });
 
@@ -75,12 +90,34 @@ onMounted(() => {
 });
 
 function goToPage(next: number) {
-  if (next < 1 || next > totalPages.value || next === page.value) return;
-  page.value = next;
-  if (import.meta.client) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  const safe = Math.min(totalPages.value, Math.max(1, next));
+  if (safe === page.value) return;
+  page.value = safe;
+  void router.push({ query: pageQuery(safe) });
 }
+
+watch(() => route.query.page, (raw) => {
+  const parsed = parseCatalogPage(raw);
+  const rawText = Array.isArray(raw) ? raw[0] : raw;
+  if (rawText != null && String(rawText) !== String(parsed)) {
+    void router.replace({ query: pageQuery(parsed) });
+  }
+  if (page.value !== parsed) page.value = parsed;
+}, { immediate: true });
+
+watch(page, (next, prev) => {
+  if (next === prev || !import.meta.client) return;
+  document.getElementById('wholesale-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+watch(data, (result) => {
+  if (!result || pending.value) return;
+  const last = catalogTotalPages(result.total);
+  if (page.value > last) {
+    page.value = last;
+    void router.replace({ query: pageQuery(last) });
+  }
+});
 
 </script>
 
@@ -108,7 +145,7 @@ function goToPage(next: number) {
 
       <label class="wholesale-sort">
         <span>{{ t('wholesaleCatalog.sortLabel') }}</span>
-        <select v-model="sort" @change="page = 1">
+        <select v-model="sort" @change="resetPage">
           <option value="newest">{{ t('wholesaleCatalog.sortNewest') }}</option>
           <option value="best_sellers">{{ t('wholesaleCatalog.sortBest') }}</option>
         </select>
@@ -147,6 +184,7 @@ function goToPage(next: number) {
     <p v-else-if="error" class="wholesale-catalog__status">No se pudo cargar el catálogo. Intenta de nuevo.</p>
 
     <template v-else-if="watches.length">
+      <p v-if="total > 0" id="wholesale-grid" class="catalog-range">{{ rangeLabel }}</p>
       <div class="wholesale-catalog-grid">
         <CatalogWholesaleWatchCard
           v-for="watch in watches"
@@ -156,27 +194,13 @@ function goToPage(next: number) {
         />
       </div>
 
-      <nav v-if="totalPages > 1" class="wholesale-pagination" aria-label="Paginación del catálogo">
-        <button
-          type="button"
-          class="wholesale-page-btn"
-          :disabled="page <= 1"
-          @click="goToPage(page - 1)"
-        >
-          Anterior
-        </button>
-        <span class="wholesale-page-info">
-          Página {{ page }} de {{ totalPages }} · {{ total }} relojes
-        </span>
-        <button
-          type="button"
-          class="wholesale-page-btn"
-          :disabled="page >= totalPages"
-          @click="goToPage(page + 1)"
-        >
-          Siguiente
-        </button>
-      </nav>
+      <UiPagination
+        :page="page"
+        :total-pages="totalPages"
+        :disabled="pending"
+        label="Paginación del catálogo mayorista"
+        @update:page="goToPage"
+      />
     </template>
 
     <p v-else class="wholesale-catalog__status">No hay relojes disponibles.</p>
@@ -356,33 +380,10 @@ function goToPage(next: number) {
   color: rgba(20, 20, 20, 0.55);
 }
 
-.wholesale-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 16px;
-  margin-top: 24px;
-}
-
-.wholesale-page-btn {
-  padding: 10px 16px;
-  border: 1px solid rgba(200, 169, 110, 0.35);
-  background: transparent;
-  color: var(--gold, #c8a96e);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.wholesale-page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.wholesale-page-info {
+.catalog-range {
+  margin: 0 0 14px;
   font-size: 12px;
+  letter-spacing: 0.04em;
   color: rgba(20, 20, 20, 0.55);
 }
 

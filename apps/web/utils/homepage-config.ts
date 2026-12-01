@@ -66,7 +66,7 @@ export const DEFAULT_HOMEPAGE_CONFIG: HomepageConfigDto = {
     items: [
       {
         question: '¿Cómo compro un reloj en LUXTIMEE?',
-        answer: 'Eliges el modelo en el catálogo, lo agregas al carrito y completas el checkout. Confirmamos disponibilidad y tiempos por WhatsApp antes de despachar.',
+        answer: 'Eliges el modelo en el catálogo, lo agregas al carrito y completas el checkout. Por WhatsApp solo confirmamos el pedido y el pago antes de despachar.',
       },
       {
         question: '¿Hacen envíos a todo Colombia?',
@@ -88,16 +88,20 @@ export const DEFAULT_HOMEPAGE_CONFIG: HomepageConfigDto = {
         question: '¿Puedo ver el reloj antes de comprarlo?',
         answer: 'Publicamos fotos reales de cada referencia. Si estás en Santander, podemos coordinar una cita para ver la pieza.',
       },
+      {
+        question: '¿Me pueden enviar fotos o videos por WhatsApp?',
+        answer: 'No. Todas las fotos de cada reloj están en el catálogo de la página. Nuestro WhatsApp es solo para confirmar pedidos, verificar pagos y reclamos o garantías.',
+      },
     ],
   },
   contact: {
     enabled: true,
-    label: 'WhatsApp directo',
-    title: '¿Buscas un modelo',
-    titleEm: 'en específico?',
-    body: 'Escríbenos el reloj, tu ciudad y si prefieres envío nacional o entrega local. Te respondemos con disponibilidad y tiempos reales.',
-    ctaText: 'Abrir chat',
-    whatsappMessage: 'Hola LUXTIMEE, busco un reloj en particular. Mi ciudad es ',
+    label: 'WhatsApp',
+    title: 'Pedidos, pagos',
+    titleEm: 'y garantías.',
+    body: 'Nuestro WhatsApp es solo para confirmar pedidos, verificar pagos y atender reclamos o garantías. Las fotos, precios y disponibilidad de cada reloj están en el catálogo de la página. No enviamos fotos ni videos por WhatsApp.',
+    ctaText: 'WhatsApp: pedidos, pagos y garantías',
+    whatsappMessage: 'Hola, quiero confirmar un pedido / pago o hacer un reclamo de garantía.',
   },
   branding: {
     navLogoUrl: '',

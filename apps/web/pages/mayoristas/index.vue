@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { WHATSAPP_BUTTON_LABEL, WHATSAPP_GENERIC_PREFILL, WHATSAPP_NOTICE } from '~/utils/whatsapp-copy';
+
 const { openChat } = useWhatsApp();
 const { fetchSession, isAuthed, loaded } = useWholesaleSession();
 
@@ -48,13 +50,13 @@ onMounted(async () => {
 
     <section class="wholesale-landing__cta">
       <h2>¿Aún no tienes tu enlace?</h2>
-      <p>Escríbenos con tu nombre, ciudad y volumen estimado. Si calificas, te enviamos acceso al catálogo completo.</p>
+      <p>{{ WHATSAPP_NOTICE }}</p>
       <button
         type="button"
         class="btn-primary"
-        @click="openChat('Hola LUXTIMEE, deseo solicitar acceso al catálogo mayorista.')"
+        @click="openChat(WHATSAPP_GENERIC_PREFILL)"
       >
-        Solicitar acceso →
+        {{ WHATSAPP_BUTTON_LABEL }}
       </button>
     </section>
   </div>

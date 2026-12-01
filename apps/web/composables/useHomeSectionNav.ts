@@ -1,4 +1,4 @@
-const HOME_SECTION_IDS = new Set(['nosotros', 'contacto']);
+const HOME_SECTION_IDS = new Set(['nosotros']);
 
 export function useHomeSectionNav() {
   const route = useRoute();

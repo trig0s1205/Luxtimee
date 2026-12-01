@@ -123,11 +123,6 @@ onMounted(() => {
       v-if="cms.faq.enabled"
       :config="cms.faq"
     />
-
-    <LazyHomeContactSection
-      v-if="cms.contact.enabled"
-      :config="cms.contact"
-    />
   </div>
 </template>
 

@@ -26,7 +26,7 @@
         la fecha estimada se confirma al cerrar la compra.
       </p>
       <p>
-        Compras en la web y confirmas disponibilidad y pago por WhatsApp antes del despacho.
+        Compras en la web. Por WhatsApp solo confirmamos el pedido y verificamos el pago antes del despacho. Las fotos y los precios están en el catálogo.
         Aceptamos transferencia bancaria, Nequi, Daviplata y otros medios acordados en el chat.
       </p>
     </section>

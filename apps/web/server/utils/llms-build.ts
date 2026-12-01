@@ -39,7 +39,7 @@ export function buildLlmsFullTxt(watches: SitemapWatch[], origin = CANONICAL_ORI
     '1. Elige un modelo en el catálogo.',
     '2. Agrégalo al carrito.',
     '3. Completa el checkout con datos de entrega.',
-    '4. Confirma disponibilidad y pago por WhatsApp antes del despacho.',
+    '4. Por WhatsApp solo se confirma el pedido y se verifica el pago antes del despacho. Fotos, precios y disponibilidad están en el catálogo.',
     '',
     '## Páginas que no deben indexarse',
     '- /admin, /acceso y /vigilancia son zonas internas.',

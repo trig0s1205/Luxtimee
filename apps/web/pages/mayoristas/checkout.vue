@@ -9,6 +9,7 @@ import {
   SHIPPING_FULL_TEXT,
 } from '~/constants/shipping-copy';
 import { extractApiErrorMessage } from '~/utils/api-error';
+import { WHATSAPP_CHECKOUT_NOTE, withOrderConfirmLead } from '~/utils/whatsapp-copy';
 
 definePageMeta({ middleware: ['wholesale'] });
 
@@ -87,24 +88,22 @@ async function submit() {
     const res = await api.post<{ whatsappUrl: string; order?: { readableId?: string } }>('/pre-orders', payload);
     analytics.track('checkout_complete', { total: total.value, channel: 'wholesale' });
     cart.clear();
+    const orderId = res.order?.readableId;
+    const whatsappUrl = res.whatsappUrl
+      ? withOrderConfirmLead(res.whatsappUrl, orderId)
+      : res.whatsappUrl;
 
-    if (!import.meta.client || !res.whatsappUrl) {
-      success.value = {
-        whatsappUrl: res.whatsappUrl,
-        orderId: res.order?.readableId,
-      };
+    if (!import.meta.client || !whatsappUrl) {
+      success.value = { whatsappUrl, orderId };
       return;
     }
 
     if (isMobileBrowser()) {
-      launchWhatsAppCheckout(res.whatsappUrl);
+      launchWhatsAppCheckout(whatsappUrl);
       return;
     }
 
-    success.value = {
-      whatsappUrl: res.whatsappUrl,
-      orderId: res.order?.readableId,
-    };
+    success.value = { whatsappUrl, orderId };
   } catch (e: unknown) {
     error.value = extractApiErrorMessage(e, 'No se pudo crear el pre-pedido');
   } finally {
@@ -204,6 +203,8 @@ async function submit() {
       </p>
 
       <p v-if="error" class="text-red-400 text-sm">{{ error }}</p>
+
+      <p class="text-xs leading-relaxed text-lux-white-dim">{{ WHATSAPP_CHECKOUT_NOTE }}</p>
 
       <UiLuxButton type="submit" class="w-full" :disabled="loading || !meetsMinimum">
         {{ loading ? 'Procesando…' : 'Comprar por WhatsApp' }}

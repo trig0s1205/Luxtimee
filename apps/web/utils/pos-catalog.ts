@@ -33,15 +33,20 @@ export function fallbackGallery(
   return [];
 }
 
-/** Números de página con elipsis: 1 2 3 … N */
-export function catalogPageList(page: number, totalPages: number): Array<number | '…'> {
-  const last = Math.max(1, totalPages);
-  const current = Math.min(Math.max(1, page), last);
-  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
-  const wanted = [1, last, current - 1, current, current + 1].filter(
-    (n) => n >= 1 && n <= last,
-  );
-  const unique = [...new Set(wanted)].sort((a, b) => a - b);
+/** Números de página con elipsis: 1 … 4 5 6 … 12. `siblings` 0 omite vecinos (móvil). */
+export function catalogPageList(
+  page: number,
+  totalPages: number,
+  options?: { siblings?: number },
+): Array<number | '…'> {
+  const last = Math.max(1, Math.floor(totalPages) || 1);
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), last);
+  const siblings = Math.max(0, options?.siblings ?? 1);
+  const windowSize = 5 + siblings * 2;
+  if (last <= windowSize) return Array.from({ length: last }, (_, i) => i + 1);
+  const wanted = [1, last];
+  for (let delta = -siblings; delta <= siblings; delta += 1) wanted.push(current + delta);
+  const unique = [...new Set(wanted.filter((n) => n >= 1 && n <= last))].sort((a, b) => a - b);
   const out: Array<number | '…'> = [];
   for (let i = 0; i < unique.length; i += 1) {
     if (i > 0 && unique[i] - unique[i - 1] > 1) out.push('…');
