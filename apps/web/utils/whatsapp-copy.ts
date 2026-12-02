@@ -4,6 +4,15 @@ export const WHATSAPP_BUTTON_LABEL = 'WhatsApp: pedidos, pagos y garantías';
 
 export const WHATSAPP_FLOAT_SHORT = 'Solo pedidos, pagos y garantías';
 
+export const WHATSAPP_BUBBLE_TITLE = 'Estamos para servirle';
+
+export const WHATSAPP_BUBBLE_BODY =
+  'Todo lo que necesita saber de cada reloj está aquí en la página, y puede comprarlo directamente desde el carrito. Nuestro WhatsApp está dedicado a la confirmación de pedidos y pagos, y a garantías y reclamos.';
+
+export const WHATSAPP_BUBBLE_CATALOG = 'Ver catálogo';
+
+export const WHATSAPP_BUBBLE_WRITE = 'Escribir por WhatsApp';
+
 export const WHATSAPP_NOTICE =
   'Nuestro WhatsApp es solo para confirmar pedidos, verificar pagos y atender reclamos o garantías. Las fotos, precios y disponibilidad de cada reloj están en el catálogo de la página. No enviamos fotos ni videos por WhatsApp.';
 
