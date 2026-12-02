@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import {
+  WHATSAPP_BUBBLE_BODY,
+  WHATSAPP_BUBBLE_CATALOG,
+  WHATSAPP_BUBBLE_TITLE,
+  WHATSAPP_BUBBLE_WRITE,
   WHATSAPP_BUTTON_LABEL,
-  WHATSAPP_FLOAT_SHORT,
   WHATSAPP_GENERIC_PREFILL,
-  WHATSAPP_NOTICE,
   WHATSAPP_WHOLESALE_BUTTON_LABEL,
   WHATSAPP_WHOLESALE_PREFILL,
 } from '~/utils/whatsapp-copy';
+
+const BUBBLE_KEY = 'luxtimee-wa-bubble-dismissed';
 
 const route = useRoute();
 const { buildUrl, loadSettings, hasWhatsApp, openChat } = useWhatsApp();
@@ -22,16 +26,32 @@ const prefill = computed(() => (onWholesale.value ? WHATSAPP_WHOLESALE_PREFILL :
 const label = computed(() => (onWholesale.value ? WHATSAPP_WHOLESALE_BUTTON_LABEL : WHATSAPP_BUTTON_LABEL));
 
 const waUrl = ref<string | null>(null);
+const bubbleOpen = ref(false);
 
 async function syncUrl() {
   await loadSettings();
   waUrl.value = buildUrl(prefill.value);
+  if (onWholesale.value || !import.meta.client || sessionStorage.getItem(BUBBLE_KEY) === '1') return;
+  window.setTimeout(() => {
+    if (onWholesale.value) return;
+    if (sessionStorage.getItem(BUBBLE_KEY) !== '1') bubbleOpen.value = true;
+  }, 2800);
 }
 
 onMounted(syncUrl);
 watch(prefill, () => {
+  if (onWholesale.value) bubbleOpen.value = false;
   void syncUrl();
 });
+
+function dismissBubble() {
+  bubbleOpen.value = false;
+  try {
+    sessionStorage.setItem(BUBBLE_KEY, '1');
+  } catch {
+    /* sesión privada */
+  }
+}
 
 async function onClick(event: MouseEvent) {
   event.preventDefault();
@@ -41,8 +61,30 @@ async function onClick(event: MouseEvent) {
 
 <template>
   <div v-if="visible && waUrl" class="whatsapp-float-wrap">
-    <p v-if="!onWholesale" class="whatsapp-float-note whatsapp-float-note--full">{{ WHATSAPP_NOTICE }}</p>
-    <p v-if="!onWholesale" class="whatsapp-float-note whatsapp-float-note--short">{{ WHATSAPP_FLOAT_SHORT }}</p>
+    <aside
+      v-if="bubbleOpen && !onWholesale"
+      class="whatsapp-bubble"
+      role="dialog"
+      aria-labelledby="whatsapp-bubble-title"
+    >
+      <button type="button" class="whatsapp-bubble__close" aria-label="Cerrar" @click="dismissBubble">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.2 3.2l9.6 9.6M12.8 3.2l-9.6 9.6" fill="none" stroke="currentColor" stroke-width="1.2" />
+        </svg>
+      </button>
+      <div class="whatsapp-bubble__head">
+        <svg class="whatsapp-bubble__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        </svg>
+        <p id="whatsapp-bubble-title" class="whatsapp-bubble__title">{{ WHATSAPP_BUBBLE_TITLE }}</p>
+      </div>
+      <p class="whatsapp-bubble__body">{{ WHATSAPP_BUBBLE_BODY }}</p>
+      <div class="whatsapp-bubble__actions">
+        <NuxtLink to="/catalogo" class="whatsapp-bubble__catalog">{{ WHATSAPP_BUBBLE_CATALOG }}</NuxtLink>
+        <a :href="waUrl" class="whatsapp-bubble__write" @click="onClick">{{ WHATSAPP_BUBBLE_WRITE }}</a>
+      </div>
+    </aside>
     <a
       :href="waUrl"
       class="whatsapp-float"
