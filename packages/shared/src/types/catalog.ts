@@ -102,7 +102,7 @@ export interface CatalogListQuery {
   available?: string;
   gender?: string;
   category?: string;
-  sort?: 'newest' | 'oldest' | 'price_asc' | 'price_desc';
+  sort?: 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'best_sellers';
   minPrice?: number;
   maxPrice?: number;
   search?: string;
@@ -118,6 +118,13 @@ export interface PendingWatchFieldDto {
 export interface PendingWatchItemDto {
   watch: WatchStaffDto;
   missing: PendingWatchFieldDto[];
+}
+
+export type WholesalePopularity = 'top1' | 'top10' | 'popular';
+
+export interface WholesaleBestSellerDto extends WatchPublicDto {
+  rank: number;
+  popularity: WholesalePopularity;
 }
 
 export interface PaginatedResponse<T> {

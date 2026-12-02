@@ -6,6 +6,7 @@ const CATALOG_SORT_VALUES = [
   'oldest',
   'price_asc',
   'price_desc',
+  'best_sellers',
 ] as const;
 export type CatalogSortValue = (typeof CATALOG_SORT_VALUES)[number];
 
