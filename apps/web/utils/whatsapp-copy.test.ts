@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  WHATSAPP_BUBBLE_BODY,
+  WHATSAPP_BUBBLE_TITLE,
   WHATSAPP_GENERIC_PREFILL,
   orderConfirmPrefill,
   withOrderConfirmLead,
 } from './whatsapp-copy';
+
+test('la burbuja de WhatsApp trata de usted y no pide fotos', () => {
+  assert.equal(WHATSAPP_BUBBLE_TITLE, 'Estamos para servirle');
+  assert.match(WHATSAPP_BUBBLE_BODY, /puede comprarlo directamente desde el carrito/);
+  assert.match(WHATSAPP_BUBBLE_BODY, /garantías y reclamos/);
+  assert.equal(/\b(tú|te|tu)\b/i.test(WHATSAPP_BUBBLE_BODY), false);
+});
 
 test('el prefill genérico no pide fotos ni información del catálogo', () => {
   assert.equal(
