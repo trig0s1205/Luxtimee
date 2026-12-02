@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BrandDto, CategoryDto, MechanismDto, PaginatedResponse, WatchPublicDto } from '@luxtime/shared';
 import { normalizeGender, resolveCatalogRouteQuery, sanitizeCatalogQuery } from '~/utils/catalog-filters';
+import { nextCatalogSearchQuery, readCatalogQ } from '~/utils/catalog-search-query';
 import { CATALOG_PAGE_SIZE, catalogRange, catalogTotalPages, parseCatalogPage } from '~/utils/catalog-pagination';
 import { filterMockCatalog, isLocalCatalogBase } from '~/utils/mock-catalog';
 import { STOREFRONT_CACHE_MS } from '~/utils/storefront-cache';
@@ -24,7 +25,7 @@ const gender = ref(FILTER_NONE);
 const minPrice = ref('');
 const maxPrice = ref('');
 const sort = ref<CatalogSort>('newest');
-const initialSearch = typeof route.query.search === 'string' ? route.query.search : '';
+const initialSearch = readCatalogQ(route.query as Record<string, unknown>);
 const searchQuery = ref(initialSearch);
 const debouncedSearch = ref(initialSearch);
 const page = ref(parseCatalogPage(route.query.page));
@@ -162,20 +163,28 @@ function onFilterChange() {
   scheduleRefresh();
 }
 
+function commitSearch(term: string) {
+  debouncedSearch.value = term;
+  page.value = 1;
+  const next = nextCatalogSearchQuery(route.query as Record<string, unknown>, term);
+  const currentQ = readCatalogQ(route.query as Record<string, unknown>).trim();
+  if (currentQ !== term.trim() || route.query.page != null || typeof route.query.search === 'string') {
+    void router.replace({ query: next });
+  }
+  scheduleRefresh();
+}
+
 function onSearchInput() {
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    debouncedSearch.value = searchQuery.value;
-    resetCatalogPaging();
-    scheduleRefresh();
+    commitSearch(searchQuery.value);
   }, 300);
 }
 
 function clearSearch() {
+  if (searchTimer) clearTimeout(searchTimer);
   searchQuery.value = '';
-  debouncedSearch.value = '';
-  resetCatalogPaging();
-  scheduleRefresh();
+  commitSearch('');
 }
 
 function clearFilters() {
@@ -189,8 +198,11 @@ function clearFilters() {
   sort.value = 'newest';
   searchQuery.value = '';
   debouncedSearch.value = '';
-  resetCatalogPaging();
+  page.value = 1;
   skipFilterWatch = false;
+  void router.replace({
+    query: nextCatalogSearchQuery(route.query as Record<string, unknown>, ''),
+  });
   scheduleRefresh();
 }
 
@@ -235,7 +247,7 @@ let catalogRouteReady = false;
 
 watch(() => route.query, (query) => {
   const preset = resolveCatalogRouteQuery(query as Record<string, unknown>);
-  const search = typeof query.search === 'string' ? query.search : '';
+  const search = readCatalogQ(query as Record<string, unknown>);
   const ready = catalogRouteReady;
   catalogRouteReady = true;
   if (!preset.category && search === debouncedSearch.value) return;
@@ -266,7 +278,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
+  <div class="catalog-page">
     <section class="catalog-hero">
       <p class="section-label">{{ t('catalog.label') }}</p>
       <h1>{{ t('catalog.title') }}</h1>
@@ -310,6 +322,8 @@ onMounted(() => {
           <input
             v-model="searchQuery"
             type="search"
+            enterkeyhint="search"
+            autocomplete="off"
             class="catalog-search-input"
             :placeholder="t('catalog.searchPlaceholder')"
             @input="onSearchInput"
@@ -428,6 +442,8 @@ onMounted(() => {
           <input
             v-model="searchQuery"
             type="search"
+            enterkeyhint="search"
+            autocomplete="off"
             class="catalog-search-input"
             :placeholder="t('catalog.searchPlaceholder')"
             @input="onSearchInput"
@@ -632,6 +648,11 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.catalog-page {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .catalog-range {
   margin: 0 0 18px;
   font-family: var(--font-body);
@@ -810,6 +831,20 @@ onMounted(() => {
 
   .catalog-mobile-bar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 16px;
+  }
+
+  .catalog-mobile-search-wrap {
+    flex: 1 1 100%;
+  }
+
+  .catalog-search-input,
+  .catalog-price-input {
+    height: 44px;
+    font-size: 16px;
   }
 }
 

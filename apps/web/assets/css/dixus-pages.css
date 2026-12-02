@@ -90,6 +90,7 @@
 .product-stock-badge {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   padding: 0.35rem 0.65rem;
   border-radius: 999px;
   border: 1px solid rgba(200, 169, 110, 0.4);
@@ -104,6 +105,8 @@
   color: var(--gold-light);
   pointer-events: none;
   line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -138,6 +141,9 @@
   text-transform: uppercase;
   color: var(--white-dim);
   margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .products-name {
@@ -146,6 +152,11 @@
   font-weight: 400;
   color: var(--white);
   margin-bottom: 4px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .products-ref {
@@ -679,7 +690,10 @@
 
 .catalog-search-input {
   width: 100%;
-  padding: 12px 40px 12px 42px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 40px 0 42px;
+  box-sizing: border-box;
   background: rgba(255, 255, 255, 0.03);
   border: var(--border-hairline-white);
   border-radius: 6px;
@@ -769,6 +783,7 @@
 .catalog-empty p {
   margin: 0 auto 8px;
   max-width: 28rem;
+  overflow-wrap: anywhere;
 }
 
 /* —— Product modal —— */
@@ -2274,31 +2289,25 @@ body.cart-scroll-lock {
   }
 
   .catalog-mobile-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 0 12px 8px;
+    display: block;
+    padding: 0 0 8px;
+    max-width: 100%;
   }
 
   .catalog-mobile-row__track {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+    overflow: hidden;
   }
 
-  .catalog-mobile-row__track::-webkit-scrollbar {
-    display: none;
+  .catalog-mobile-row + .catalog-mobile-row .catalog-mobile-row__track {
+    margin-top: 10px;
   }
 
   .catalog-mobile-row__item {
-    flex: 0 0 calc(50% - 5px);
-    scroll-snap-align: start;
     min-width: 0;
+    max-width: 100%;
   }
 
   .products-grid,
