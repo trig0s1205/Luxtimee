@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import { WHATSAPP_BUTTON_LABEL, WHATSAPP_GENERIC_PREFILL, WHATSAPP_NOTICE } from '~/utils/whatsapp-copy';
-
 const { openChat } = useWhatsApp();
-const { fetchSession, isAuthed, loaded } = useWholesaleSession();
-
-onMounted(async () => {
-  await fetchSession();
-});
 
 </script>
 
@@ -21,15 +14,6 @@ onMounted(async () => {
     </section>
 
     <section class="wholesale-landing__grid">
-      <article v-if="loaded && isAuthed" class="wholesale-panel wholesale-panel--accent">
-        <p class="wholesale-panel__eyebrow">Acceso activo</p>
-        <h2>Entra a tu catálogo privado</h2>
-        <p>Precios mayoristas y stock actualizado en tiempo real.</p>
-        <NuxtLink to="/mayoristas/catalogo" class="btn-primary wholesale-panel__cta">
-          Ir al catálogo →
-        </NuxtLink>
-      </article>
-
       <article class="wholesale-panel">
         <p class="wholesale-panel__eyebrow">Condiciones</p>
         <h2>¿Cómo funciona?</h2>
@@ -41,7 +25,7 @@ onMounted(async () => {
         </ul>
       </article>
 
-      <article v-if="!isAuthed || !loaded" class="wholesale-panel wholesale-panel--wide">
+      <article class="wholesale-panel wholesale-panel--wide">
         <p class="wholesale-panel__eyebrow">Enlace privado</p>
         <h2>Si ya te enviamos acceso</h2>
         <p>Abre el enlace que recibiste por WhatsApp o correo. No necesitas escribirnos de nuevo.</p>
@@ -50,13 +34,13 @@ onMounted(async () => {
 
     <section class="wholesale-landing__cta">
       <h2>¿Aún no tienes tu enlace?</h2>
-      <p>{{ WHATSAPP_NOTICE }}</p>
+      <p>Escríbenos con tu nombre, ciudad y volumen estimado. Si calificas, te enviamos acceso al catálogo completo.</p>
       <button
         type="button"
         class="btn-primary"
-        @click="openChat(WHATSAPP_GENERIC_PREFILL)"
+        @click="openChat('Hola LUXTIMEE, deseo solicitar acceso al catálogo mayorista.')"
       >
-        {{ WHATSAPP_BUTTON_LABEL }}
+        Solicitar acceso →
       </button>
     </section>
   </div>

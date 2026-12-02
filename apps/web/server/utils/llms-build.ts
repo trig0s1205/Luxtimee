@@ -44,7 +44,7 @@ export function buildLlmsFullTxt(watches: SitemapWatch[], origin = CANONICAL_ORI
     '## Páginas que no deben indexarse',
     '- /admin, /acceso y /vigilancia son zonas internas.',
     '- /carrito y /checkout son transaccionales.',
-    '- /mayoristas/catalogo, /mayoristas/carrito y /mayoristas/checkout requieren acceso privado.',
+    '- El catálogo, el carrito y el checkout mayorista solo abren con el enlace privado de cada socio.',
     '',
     '## Fichas de producto',
   ];

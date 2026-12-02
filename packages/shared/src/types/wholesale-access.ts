@@ -11,7 +11,6 @@ export interface WholesaleAccessDto {
   expiresAt: string | null;
   notes: string | null;
   accessUrl: string | null;
-  cookieDurationDays: number;
 }
 
 export interface WholesaleAccessListDto {
@@ -31,8 +30,6 @@ export interface CreateWholesaleAccessDto {
   email?: string;
   phone?: string;
   notes?: string;
-  cookieDurationDays?: number;
-  expiresAt?: string | null;
 }
 
 export interface UpdateWholesaleAccessDto {
@@ -41,8 +38,6 @@ export interface UpdateWholesaleAccessDto {
   phone?: string;
   notes?: string;
   isActive?: boolean;
-  cookieDurationDays?: number;
-  expiresAt?: string | null;
 }
 
 export interface WholesalerReportRow {

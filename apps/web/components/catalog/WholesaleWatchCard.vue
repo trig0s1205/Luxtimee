@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{
 
 const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
 const cart = useWholesaleCartStore();
+const { product } = useWholesalePaths();
 const analytics = useAnalytics();
 
 const slides = computed(() => {
@@ -129,7 +130,7 @@ const stockTone = computed(() => {
       </div>
 
       <h3 class="ww-model">
-        <NuxtLink :to="`/mayoristas/catalogo/${watch.slug}`">{{ watch.model }}</NuxtLink>
+        <NuxtLink :to="product(watch.slug)">{{ watch.model }}</NuxtLink>
       </h3>
       <p class="ww-movement">
         {{ watch.movementType }}<span v-if="watch.reference"> · Ref. {{ watch.reference }}</span>

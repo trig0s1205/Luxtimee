@@ -20,8 +20,9 @@ const drawerSubtitle = computed(() => (
 const emptyMessage = computed(() => (
   isWholesale.value ? t('cart.wholesaleDrawerEmpty') : t('cart.empty')
 ));
+const { checkout: wholesaleCheckout } = useWholesalePaths();
 const checkoutPath = computed(() => (
-  isWholesale.value ? '/mayoristas/checkout' : '/checkout'
+  isWholesale.value ? wholesaleCheckout.value : '/checkout'
 ));
 
 onMounted(() => {

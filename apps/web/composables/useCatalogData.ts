@@ -2,6 +2,7 @@ import type { BrandDto, CatalogListQuery, PaginatedResponse, WatchPublicDto, Who
 import { API_TIMEOUT_MS } from '~/utils/api-timeout';
 import { sanitizeCatalogQuery } from '~/utils/catalog-filters';
 import { filterMockCatalog, findMockWatchBySlug, isLocalCatalogBase } from '~/utils/mock-catalog';
+import { wholesaleAccessHeaders } from '~/utils/wholesale-route';
 
 function errorStatus(error: unknown) {
   if (!error || typeof error !== 'object') return 0;
@@ -87,6 +88,7 @@ export function useCatalogData() {
     const baseUrl = useApiBaseUrl();
     return apiFetch<PaginatedResponse<WatchPublicDto>>(`${baseUrl}/catalog/wholesale`, {
       query: params,
+      headers: wholesaleAccessHeaders(useRoute().path),
       credentials: 'include',
       timeout: API_TIMEOUT_MS,
     });
@@ -96,6 +98,7 @@ export function useCatalogData() {
     const baseUrl = useApiBaseUrl();
     return apiFetch<WholesaleBestSellerDto[]>(`${baseUrl}/catalog/wholesale/best-sellers`, {
       query: { days, limit },
+      headers: wholesaleAccessHeaders(useRoute().path),
       credentials: 'include',
       timeout: API_TIMEOUT_MS,
     });
@@ -104,6 +107,7 @@ export function useCatalogData() {
   async function getWholesaleBySlug(slug: string) {
     const baseUrl = useApiBaseUrl();
     return apiFetch<WatchPublicDto>(`${baseUrl}/catalog/wholesale/${slug}`, {
+      headers: wholesaleAccessHeaders(useRoute().path),
       credentials: 'include',
       timeout: API_TIMEOUT_MS,
     });

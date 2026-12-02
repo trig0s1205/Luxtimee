@@ -16,13 +16,7 @@ import type {
   WholesaleAccessDto,
   WholesaleSessionDto,
 } from '@luxtime/shared';
-import {
-  WHOLESALE_ACCESS_COOKIE,
-  DEFAULT_WHOLESALE_COOKIE_DAYS,
-} from '@luxtime/shared';
 import { generateWholesaleToken, hashWholesaleToken } from './wholesale-token';
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class WholesaleAccessService {
@@ -39,20 +33,6 @@ export class WholesaleAccessService {
     return `${base.replace(/\/$/, '')}/mayoristas/acceso/${token}`;
   }
 
-  private parseExpiry(value: string | null | undefined) {
-    if (value === undefined) return undefined;
-    if (value === null || value === '') return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      throw new BadRequestException('Fecha de vencimiento inválida');
-    }
-    return date;
-  }
-
-  private isExpired(expiresAt: Date | null) {
-    return !!expiresAt && expiresAt.getTime() <= Date.now();
-  }
-
   private mapRecord(
     record: Prisma.WholesaleAccessGetPayload<object>,
     rawToken?: string | null,
@@ -62,15 +42,17 @@ export class WholesaleAccessService {
       name: record.name,
       email: record.email,
       phone: record.phone,
-      accessToken: rawToken ?? null,
+      accessToken: rawToken ?? record.accessToken ?? null,
       isActive: record.isActive,
       grantedAt: record.grantedAt.toISOString(),
       revokedAt: record.revokedAt?.toISOString() ?? null,
       lastAccessAt: record.lastAccessAt?.toISOString() ?? null,
       expiresAt: record.expiresAt?.toISOString() ?? null,
       notes: record.notes,
-      accessUrl: rawToken ? this.buildAccessUrl(rawToken) : null,
-      cookieDurationDays: record.cookieDurationDays,
+      accessUrl:
+        rawToken || record.accessToken
+          ? this.buildAccessUrl(rawToken || record.accessToken || '')
+          : null,
     };
   }
 
@@ -213,9 +195,8 @@ export class WholesaleAccessService {
         phone: dto.phone?.trim() || null,
         notes: dto.notes?.trim() || null,
         accessTokenHash: hashWholesaleToken(token),
-        expiresAt: this.parseExpiry(dto.expiresAt) ?? null,
-        cookieDurationDays:
-          dto.cookieDurationDays ?? DEFAULT_WHOLESALE_COOKIE_DAYS,
+        accessToken: token,
+        expiresAt: null,
         grantedById,
       },
     });
@@ -230,7 +211,6 @@ export class WholesaleAccessService {
       throw new NotFoundException('Acceso mayorista no encontrado');
     }
 
-    const expiresAt = this.parseExpiry(dto.expiresAt);
     const record = await this.prisma.wholesaleAccess.update({
       where: { id },
       data: {
@@ -246,10 +226,6 @@ export class WholesaleAccessService {
               revokedAt: dto.isActive ? null : new Date(),
             }
           : {}),
-        ...(dto.cookieDurationDays !== undefined
-          ? { cookieDurationDays: dto.cookieDurationDays }
-          : {}),
-        ...(expiresAt !== undefined ? { expiresAt } : {}),
       },
     });
     return this.mapRecord(record);
@@ -259,44 +235,22 @@ export class WholesaleAccessService {
     return this.update(id, { isActive: false });
   }
 
-  async activateSession(
-    token: string,
-    res: Response,
-  ): Promise<WholesaleSessionDto> {
-    const record = await this.findByToken(token);
-    if (!record || !record.isActive) {
+  async activateSession(token: string): Promise<WholesaleSessionDto> {
+    const session = await this.getSessionFromToken(token);
+    if (!session) {
       throw new UnauthorizedException('Enlace mayorista inválido o revocado');
-    }
-    if (this.isExpired(record.expiresAt)) {
-      throw new UnauthorizedException('Enlace mayorista vencido');
     }
 
     await this.prisma.wholesaleAccess.update({
-      where: { id: record.id },
+      where: { id: session.id },
       data: { lastAccessAt: new Date() },
     });
 
-    const isProd = this.config.get('NODE_ENV') === 'production';
-    const maxAge =
-      (record.cookieDurationDays ?? DEFAULT_WHOLESALE_COOKIE_DAYS) * MS_PER_DAY;
-    res.cookie(WHOLESALE_ACCESS_COOKIE, token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: 'lax',
-      path: '/',
-      maxAge,
-    });
-
-    return {
-      id: record.id,
-      name: record.name,
-      email: record.email,
-      phone: record.phone,
-    };
+    return session;
   }
 
   clearSession(res: Response) {
-    res.clearCookie(WHOLESALE_ACCESS_COOKIE, { path: '/' });
+    res.clearCookie('LUXTIMEE_wholesale_token', { path: '/' });
   }
 
   async getSessionFromToken(
@@ -304,7 +258,7 @@ export class WholesaleAccessService {
   ): Promise<WholesaleSessionDto | null> {
     if (!token) return null;
     const record = await this.findByToken(token);
-    if (!record || !record.isActive || this.isExpired(record.expiresAt)) {
+    if (!record || !record.isActive) {
       return null;
     }
     return {
@@ -335,6 +289,8 @@ export class WholesaleAccessService {
       where: { id },
       data: {
         accessTokenHash: hashWholesaleToken(token),
+        accessToken: token,
+        expiresAt: null,
         isActive: true,
         revokedAt: null,
       },

@@ -25,6 +25,10 @@ export const WHATSAPP_CHECKOUT_NOTE =
 export const WHATSAPP_GENERIC_PREFILL =
   'Hola, quiero confirmar un pedido / pago o hacer un reclamo de garantía.';
 
+export const WHATSAPP_WHOLESALE_BUTTON_LABEL = 'Escribir por pedidos mayoristas';
+
+export const WHATSAPP_WHOLESALE_PREFILL = 'Hola LUXTIMEE, quiero hacer un pedido mayorista.';
+
 export const WHATSAPP_FAQ_ITEM = {
   question: '¿Me pueden enviar fotos o videos por WhatsApp?',
   answer:

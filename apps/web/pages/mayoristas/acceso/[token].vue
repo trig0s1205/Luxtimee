@@ -14,14 +14,14 @@ onMounted(async () => {
   }
   try {
     await activate(token.value);
-    await navigateTo('/mayoristas/catalogo', { replace: true });
+    await navigateTo(`/mayoristas/${token.value}/catalogo`, { replace: true });
   } catch {
     error.value = 'Este enlace no es válido o fue revocado.';
     loading.value = false;
   }
 });
 
-useSeoMeta({ title: 'Acceso mayorista — LUXTIMEE' });
+useSeoMeta({ title: 'Acceso mayorista — LUXTIMEE', robots: 'noindex, nofollow' });
 </script>
 
 <template>

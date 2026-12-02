@@ -19,10 +19,7 @@ const PRIVATE_PREFIXES = [
   '/vigilancia',
   '/carrito',
   '/checkout',
-  '/mayoristas/carrito',
-  '/mayoristas/checkout',
-  '/mayoristas/acceso',
-  '/mayoristas/catalogo',
+  '/mayoristas/',
 ];
 
 export function formatDocumentTitle(title?: string | null) {
@@ -54,7 +51,10 @@ export function absoluteAssetUrl(url?: string | null) {
 
 export function isNoIndexPath(path: string) {
   const clean = canonicalPath(path);
-  return PRIVATE_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(`${prefix}/`));
+  return PRIVATE_PREFIXES.some((prefix) => {
+    if (prefix.endsWith('/')) return clean.startsWith(prefix);
+    return clean === prefix || clean.startsWith(`${prefix}/`);
+  });
 }
 
 export function shouldEmitCanonical(path: string) {
@@ -62,7 +62,7 @@ export function shouldEmitCanonical(path: string) {
   if (clean.startsWith('/acceso')) return false;
   if (clean.startsWith('/admin')) return false;
   if (clean.startsWith('/vigilancia')) return false;
-  if (clean.startsWith('/mayoristas/acceso')) return false;
+  if (clean.startsWith('/mayoristas/')) return false;
   return true;
 }
 
@@ -118,7 +118,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   },
   '/mayoristas/checkout': {
     title: 'Checkout mayorista — LUXTIMEE',
-    description: 'Confirma la entrega de tu pedido mayorista. Por WhatsApp solo verificamos el pedido y el pago.',
+    description: 'Confirma la entrega de tu pedido mayorista LUXTIMEE y cierra la compra por WhatsApp.',
   },
   '/relojeria-bucaramanga': {
     title: 'Relojería en Bucaramanga y Piedecuesta | LUXTIMEE',

@@ -5,7 +5,7 @@ export function useWholesaleQuote() {
   const route = useRoute();
   const api = useApi();
   const cart = useWholesaleCartStore();
-  const enabled = computed(() => route.path.startsWith('/mayoristas'));
+  const enabled = computed(() => /^\/mayoristas\/[^/]+\/(catalogo|carrito|checkout)(\/|$)/.test(route.path));
 
   const { data: catalog } = useAsyncData(
     'wholesale-offers-catalog',

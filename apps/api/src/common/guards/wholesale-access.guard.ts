@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { WHOLESALE_ACCESS_COOKIE } from '@luxtime/shared';
 import { WholesaleAccessService } from '../../wholesale-access/wholesale-access.service';
+import { readWholesaleAccessToken } from '../../wholesale-access/wholesale-token';
 
 @Injectable()
 export class WholesaleAccessGuard implements CanActivate {
@@ -9,7 +9,7 @@ export class WholesaleAccessGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
-    const token = req.cookies?.[WHOLESALE_ACCESS_COOKIE] as string | undefined;
+    const token = readWholesaleAccessToken(req);
     const session =
       await this.wholesaleAccessService.requireAccessFromToken(token);
     (req as Request & { wholesaleSession?: typeof session }).wholesaleSession =

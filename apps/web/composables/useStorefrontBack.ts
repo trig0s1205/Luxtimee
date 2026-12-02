@@ -1,6 +1,7 @@
 function resolveStorefrontBackFallback(path: string): string {
   if (path.startsWith('/producto/')) return '/catalogo';
-  if (path.startsWith('/mayoristas/catalogo/')) return '/mayoristas/catalogo';
+  const wholesaleProduct = path.match(/^\/mayoristas\/([^/]+)\/catalogo\/.+/);
+  if (wholesaleProduct) return `/mayoristas/${wholesaleProduct[1]}/catalogo`;
   if (path.startsWith('/mayoristas/')) return '/mayoristas';
   if (path === '/catalogo') return '/';
   if (path === '/carrito' || path === '/checkout') return '/catalogo';

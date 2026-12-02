@@ -6,6 +6,8 @@ import {
   WHATSAPP_BUBBLE_WRITE,
   WHATSAPP_BUTTON_LABEL,
   WHATSAPP_GENERIC_PREFILL,
+  WHATSAPP_WHOLESALE_BUTTON_LABEL,
+  WHATSAPP_WHOLESALE_PREFILL,
 } from '~/utils/whatsapp-copy';
 
 const BUBBLE_KEY = 'luxtimee-wa-bubble-dismissed';
@@ -19,16 +21,27 @@ const visible = computed(
   () => !hiddenPrefixes.some((prefix) => route.path.startsWith(prefix)) && hasWhatsApp.value,
 );
 
+const onWholesale = computed(() => route.path.startsWith('/mayoristas'));
+const prefill = computed(() => (onWholesale.value ? WHATSAPP_WHOLESALE_PREFILL : WHATSAPP_GENERIC_PREFILL));
+const label = computed(() => (onWholesale.value ? WHATSAPP_WHOLESALE_BUTTON_LABEL : WHATSAPP_BUTTON_LABEL));
+
 const waUrl = ref<string | null>(null);
 const bubbleOpen = ref(false);
 
-onMounted(async () => {
+async function syncUrl() {
   await loadSettings();
-  waUrl.value = buildUrl(WHATSAPP_GENERIC_PREFILL);
-  if (!import.meta.client || sessionStorage.getItem(BUBBLE_KEY) === '1') return;
+  waUrl.value = buildUrl(prefill.value);
+  if (onWholesale.value || !import.meta.client || sessionStorage.getItem(BUBBLE_KEY) === '1') return;
   window.setTimeout(() => {
+    if (onWholesale.value) return;
     if (sessionStorage.getItem(BUBBLE_KEY) !== '1') bubbleOpen.value = true;
   }, 2800);
+}
+
+onMounted(syncUrl);
+watch(prefill, () => {
+  if (onWholesale.value) bubbleOpen.value = false;
+  void syncUrl();
 });
 
 function dismissBubble() {
@@ -42,14 +55,14 @@ function dismissBubble() {
 
 async function onClick(event: MouseEvent) {
   event.preventDefault();
-  await openChat(WHATSAPP_GENERIC_PREFILL);
+  await openChat(prefill.value);
 }
 </script>
 
 <template>
   <div v-if="visible && waUrl" class="whatsapp-float-wrap">
     <aside
-      v-if="bubbleOpen"
+      v-if="bubbleOpen && !onWholesale"
       class="whatsapp-bubble"
       role="dialog"
       aria-labelledby="whatsapp-bubble-title"
@@ -75,8 +88,8 @@ async function onClick(event: MouseEvent) {
     <a
       :href="waUrl"
       class="whatsapp-float"
-      :aria-label="WHATSAPP_BUTTON_LABEL"
-      :title="WHATSAPP_BUTTON_LABEL"
+      :aria-label="label"
+      :title="label"
       @click="onClick"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">

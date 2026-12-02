@@ -35,6 +35,10 @@ test('noindex en zonas privadas y transaccionales', () => {
   assert.equal(isNoIndexPath('/acceso/dev-portal-lx9k2'), true);
   assert.equal(isNoIndexPath('/vigilancia'), true);
   assert.equal(isNoIndexPath('/catalogo'), false);
+  assert.equal(isNoIndexPath('/mayoristas'), false);
+  assert.equal(isNoIndexPath(`/mayoristas/${'a'.repeat(40)}/catalogo`), true);
+  assert.equal(publicSitemapPaths().includes('/mayoristas'), true);
+  assert.equal(publicSitemapPaths().some((path) => path.startsWith('/mayoristas/')), false);
   assert.equal(shouldEmitCanonical('/acceso/secreto'), false);
   assert.equal(shouldEmitCanonical('/catalogo'), true);
 });

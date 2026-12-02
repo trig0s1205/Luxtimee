@@ -16,14 +16,13 @@ const TRAIL_MAX = 28;
 const TRAIL_EXCLUDED_PREFIXES = [
   '/checkout',
   '/carrito',
-  '/mayoristas/checkout',
-  '/mayoristas/carrito',
   '/acceso/',
   '/vigilancia',
   '/admin',
 ];
 
 export function isLuxCursorTrailRoute(path: string) {
+  if (/^\/mayoristas\/[^/]+\/(checkout|carrito)(\/|$)/.test(path)) return false;
   return !TRAIL_EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
