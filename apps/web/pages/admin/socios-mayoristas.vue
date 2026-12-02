@@ -6,7 +6,6 @@ import type {
   WholesalerOrderHistoryDto,
   WholesalerReportDto,
 } from '@luxtime/shared';
-import { DEFAULT_WHOLESALE_COOKIE_DAYS } from '@luxtime/shared';
 import { extractApiErrorMessage } from '~/utils/api-error';
 import { formatCop } from '~/utils/format';
 
@@ -16,24 +15,11 @@ const api = useApi();
 const toast = useToast();
 const { confirm } = useConfirm();
 
-const cookieDurationOptions = [
-  { value: 1, label: '1 día' },
-  { value: 7, label: '7 días' },
-  { value: 15, label: '15 días' },
-  { value: 30, label: '30 días' },
-  { value: 60, label: '60 días' },
-  { value: 90, label: '90 días' },
-  { value: 180, label: '180 días' },
-  { value: 365, label: '1 año' },
-];
-
 const form = reactive<CreateWholesaleAccessDto>({
   name: '',
   email: '',
   phone: '',
   notes: '',
-  cookieDurationDays: DEFAULT_WHOLESALE_COOKIE_DAYS,
-  expiresAt: '',
 });
 
 const creating = ref(false);
@@ -55,10 +41,6 @@ const { data, refresh, pending } = useAdminCachedData('wholesale-access-list', (
 
 const items = computed(() => data.value?.items ?? []);
 
-function durationLabel(days: number) {
-  return cookieDurationOptions.find((option) => option.value === days)?.label ?? `${days} días`;
-}
-
 async function createAccess() {
   if (!form.name.trim()) {
     toast.error('El nombre es obligatorio.');
@@ -69,16 +51,13 @@ async function createAccess() {
     const created = await api.post<WholesaleAccessDto>('/wholesale-access', {
       ...form,
       email: form.email?.trim() || undefined,
-      expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
     });
     freshLink.value = created.accessUrl ?? '';
-    toast.success('Acceso mayorista creado. Copia el enlace ahora.');
+    toast.success('Acceso mayorista creado.');
     form.name = '';
     form.email = '';
     form.phone = '';
     form.notes = '';
-    form.expiresAt = '';
-    form.cookieDurationDays = DEFAULT_WHOLESALE_COOKIE_DAYS;
     await Promise.all([refresh(), refreshReport()]);
   } catch (err: unknown) {
     toast.error(extractApiErrorMessage(err, 'No se pudo crear el acceso.'));
@@ -98,7 +77,7 @@ async function copyLink(item: WholesaleAccessDto) {
     await copyText(item.accessUrl);
     return;
   }
-  toast.error('El enlace solo se muestra al crearlo o regenerarlo.');
+  toast.error('Este enlace ya fue entregado y sigue activo, pero no está guardado para copiarlo. Genera un link nuevo si necesitas reemplazarlo.');
 }
 
 async function toggleActive(item: WholesaleAccessDto) {
@@ -109,35 +88,8 @@ async function toggleActive(item: WholesaleAccessDto) {
 async function regenerate(item: WholesaleAccessDto) {
   const created = await api.post<WholesaleAccessDto>(`/wholesale-access/${item.id}/regenerate`);
   freshLink.value = created.accessUrl ?? '';
-  toast.success('Nuevo enlace generado. Cópialo ahora.');
+  toast.success('Nuevo enlace generado. El anterior dejó de funcionar.');
   await refresh();
-}
-
-async function updateDuration(item: WholesaleAccessDto, days: number) {
-  if (days === item.cookieDurationDays) return;
-  await api.patch(`/wholesale-access/${item.id}`, { cookieDurationDays: days });
-  toast.success('Duración de cookie actualizada.');
-  await refresh();
-}
-
-async function updateExpiry(item: WholesaleAccessDto, value: string) {
-  await api.patch(`/wholesale-access/${item.id}`, {
-    expiresAt: value ? new Date(value).toISOString() : null,
-  });
-  toast.success(value ? 'Vencimiento actualizado.' : 'El enlace ya no vence.');
-  await refresh();
-}
-
-function expiryInputValue(iso: string | null) {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function isExpired(item: WholesaleAccessDto) {
-  return !!item.expiresAt && new Date(item.expiresAt).getTime() <= Date.now();
 }
 
 async function toggleHistory(id: string) {
@@ -185,7 +137,7 @@ useSeoMeta({ title: 'Mayoristas — LUXTIMEE Admin' });
       @refresh="refresh()"
     />
     <p class="admin-records-hint">
-      Crea accesos privados y comparte el enlace. El token se guarda como hash: solo se muestra al crearlo o regenerarlo. Los enlaces ya entregados siguen funcionando.
+      Cada socio entra con su enlace privado, sin formulario y sin vencimiento. Generar un link nuevo apaga el anterior al instante.
     </p>
 
     <p v-if="freshLink" class="admin-records-hint break-all">
@@ -224,18 +176,6 @@ useSeoMeta({ title: 'Mayoristas — LUXTIMEE Admin' });
         <UiLuxInput v-model="form.email" type="email" placeholder="Correo (opcional)" />
         <UiLuxInput v-model="form.phone" placeholder="Teléfono (opcional)" />
         <UiLuxInput v-model="form.notes" placeholder="Notas internas (opcional)" />
-        <label class="admin-record-field">
-          <span class="admin-record-muted">Vence el (opcional)</span>
-          <input v-model="form.expiresAt" class="admin-record-select" type="datetime-local" />
-        </label>
-        <label class="admin-record-field">
-          <span class="admin-record-muted">Duración de acceso en navegador</span>
-          <select v-model.number="form.cookieDurationDays" class="admin-record-select">
-            <option v-for="option in cookieDurationOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </label>
       </div>
       <div class="admin-record-actions">
         <button type="button" class="admin-record-btn admin-record-btn--primary" :disabled="creating" @click="createAccess">
@@ -255,39 +195,13 @@ useSeoMeta({ title: 'Mayoristas — LUXTIMEE Admin' });
               <p v-if="item.email" class="admin-record-muted">{{ item.email }}</p>
               <p v-if="item.phone" class="admin-record-muted">{{ item.phone }}</p>
             </div>
-            <UiLuxBadge :tone="!item.isActive || isExpired(item) ? 'cancelado' : 'pagado'">
-              {{ !item.isActive ? 'Revocado' : isExpired(item) ? 'Vencido' : 'Activo' }}
+            <UiLuxBadge :tone="item.isActive ? 'pagado' : 'cancelado'">
+              {{ item.isActive ? 'Activo' : 'Revocado' }}
             </UiLuxBadge>
           </div>
           <p v-if="item.notes" class="admin-record-muted mt-3">{{ item.notes }}</p>
-          <label class="admin-record-field mt-3">
-            <span class="admin-record-muted">Cookie en navegador: {{ durationLabel(item.cookieDurationDays) }}</span>
-            <select
-              class="admin-record-select"
-              :value="item.cookieDurationDays"
-              @change="updateDuration(item, Number(($event.target as HTMLSelectElement).value))"
-            >
-              <option v-for="option in cookieDurationOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
-          </label>
-          <label class="admin-record-field mt-3">
-            <span class="admin-record-muted">
-              Vencimiento del enlace{{ item.expiresAt ? `: ${new Date(item.expiresAt).toLocaleString('es-CO')}` : ': sin fecha' }}
-            </span>
-            <input
-              class="admin-record-select"
-              type="datetime-local"
-              :value="expiryInputValue(item.expiresAt)"
-              @change="updateExpiry(item, ($event.target as HTMLInputElement).value)"
-            />
-          </label>
-          <button type="button" class="admin-record-btn admin-record-btn--ghost" @click="updateExpiry(item, '')">
-            Quitar vencimiento
-          </button>
           <p v-if="item.accessUrl" class="admin-record-muted mt-2 text-xs break-all">{{ item.accessUrl }}</p>
-          <p v-else class="admin-record-muted mt-2 text-xs">Enlace oculto. Regenera para copiar uno nuevo.</p>
+          <p v-else class="admin-record-muted mt-2 text-xs">El enlace ya entregado sigue activo. No está guardado en texto: generar uno nuevo lo reemplaza.</p>
           <div class="admin-record-actions">
             <button type="button" class="admin-record-btn admin-record-btn--primary" @click="copyLink(item)">
               Copiar enlace
@@ -296,7 +210,7 @@ useSeoMeta({ title: 'Mayoristas — LUXTIMEE Admin' });
               {{ item.isActive ? 'Revocar' : 'Reactivar' }}
             </button>
             <button type="button" class="admin-record-btn admin-record-btn--ghost" @click="regenerate(item)">
-              Nuevo enlace
+              Generar nuevo link
             </button>
             <button type="button" class="admin-record-btn admin-record-btn--ghost" @click="toggleHistory(item.id)">
               {{ historyOpen[item.id] ? 'Ocultar historial' : 'Historial' }}

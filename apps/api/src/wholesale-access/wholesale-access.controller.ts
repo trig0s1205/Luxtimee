@@ -22,7 +22,7 @@ import {
 import { Public, Roles, Audit } from '../common/decorators/metadata.decorators';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { WHOLESALE_ACCESS_COOKIE } from '@luxtime/shared';
+import { readWholesaleAccessToken } from './wholesale-token';
 import { Throttle } from '@nestjs/throttler';
 
 @Controller({ path: 'wholesale-access', version: '1' })
@@ -36,14 +36,16 @@ export class WholesaleAccessController {
     @Body() dto: ActivateWholesaleSessionDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.wholesaleAccessService.activateSession(dto.token, res);
+    this.wholesaleAccessService.clearSession(res);
+    return this.wholesaleAccessService.activateSession(dto.token);
   }
 
   @Public()
   @Get('session')
   session(@Req() req: Request) {
-    const token = req.cookies?.[WHOLESALE_ACCESS_COOKIE] as string | undefined;
-    return this.wholesaleAccessService.getSessionFromToken(token);
+    return this.wholesaleAccessService.getSessionFromToken(
+      readWholesaleAccessToken(req),
+    );
   }
 
   @Public()

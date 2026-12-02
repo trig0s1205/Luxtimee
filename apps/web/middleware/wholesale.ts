@@ -1,11 +1,7 @@
-export default defineNuxtRouteMiddleware(async () => {
-  const { fetchSession, isAuthed } = useWholesaleSession();
+import { wholesaleTokenFromPath } from '~/utils/wholesale-route';
 
-  if (import.meta.client) {
-    await fetchSession();
-  }
-
-  if (!isAuthed.value) {
+export default defineNuxtRouteMiddleware((to) => {
+  if (!wholesaleTokenFromPath(to.path)) {
     return navigateTo('/mayoristas');
   }
 });

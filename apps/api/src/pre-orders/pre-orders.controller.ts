@@ -14,7 +14,7 @@ import {
 import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
-import { WHOLESALE_ACCESS_COOKIE } from '@luxtime/shared';
+import { readWholesaleAccessToken } from '../wholesale-access/wholesale-token';
 import { PreOrdersService } from './pre-orders.service';
 import {
   CreateManualPreOrderDto,
@@ -37,8 +37,7 @@ export class PreOrdersController {
     @Req() req: Request,
     @CurrentUser() user?: { id: string },
   ) {
-    const wholesaleToken = req.cookies?.[WHOLESALE_ACCESS_COOKIE] as
-      string | undefined;
+    const wholesaleToken = readWholesaleAccessToken(req);
     return this.preOrdersService.createPublic(dto, user?.id, wholesaleToken);
   }
 

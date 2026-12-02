@@ -5,7 +5,10 @@ import { WHATSAPP_CHECKOUT_NOTE } from '~/utils/whatsapp-copy';
 const props = defineProps<{
   whatsappUrl: string;
   orderId?: string;
+  note?: string;
 }>();
+
+const note = computed(() => (props.note === undefined ? WHATSAPP_CHECKOUT_NOTE : props.note));
 
 const copied = ref(false);
 const qrDataUrl = ref('');
@@ -62,7 +65,7 @@ watch(handoffUrl, () => {
     <p class="checkout-success__badge">Pedido registrado</p>
     <h2 class="checkout-success__title">Ya tenemos tu intención de compra</h2>
     <p v-if="orderId" class="checkout-success__id">Referencia: {{ orderId }}</p>
-    <p class="checkout-success__body">{{ WHATSAPP_CHECKOUT_NOTE }}</p>
+    <p v-if="note" class="checkout-success__body">{{ note }}</p>
 
     <template v-if="isMobile">
       <p class="checkout-success__body">

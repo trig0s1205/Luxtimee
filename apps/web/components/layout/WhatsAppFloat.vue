@@ -4,6 +4,8 @@ import {
   WHATSAPP_FLOAT_SHORT,
   WHATSAPP_GENERIC_PREFILL,
   WHATSAPP_NOTICE,
+  WHATSAPP_WHOLESALE_BUTTON_LABEL,
+  WHATSAPP_WHOLESALE_PREFILL,
 } from '~/utils/whatsapp-copy';
 
 const route = useRoute();
@@ -15,28 +17,37 @@ const visible = computed(
   () => !hiddenPrefixes.some((prefix) => route.path.startsWith(prefix)) && hasWhatsApp.value,
 );
 
+const onWholesale = computed(() => route.path.startsWith('/mayoristas'));
+const prefill = computed(() => (onWholesale.value ? WHATSAPP_WHOLESALE_PREFILL : WHATSAPP_GENERIC_PREFILL));
+const label = computed(() => (onWholesale.value ? WHATSAPP_WHOLESALE_BUTTON_LABEL : WHATSAPP_BUTTON_LABEL));
+
 const waUrl = ref<string | null>(null);
 
-onMounted(async () => {
+async function syncUrl() {
   await loadSettings();
-  waUrl.value = buildUrl(WHATSAPP_GENERIC_PREFILL);
+  waUrl.value = buildUrl(prefill.value);
+}
+
+onMounted(syncUrl);
+watch(prefill, () => {
+  void syncUrl();
 });
 
 async function onClick(event: MouseEvent) {
   event.preventDefault();
-  await openChat(WHATSAPP_GENERIC_PREFILL);
+  await openChat(prefill.value);
 }
 </script>
 
 <template>
   <div v-if="visible && waUrl" class="whatsapp-float-wrap">
-    <p class="whatsapp-float-note whatsapp-float-note--full">{{ WHATSAPP_NOTICE }}</p>
-    <p class="whatsapp-float-note whatsapp-float-note--short">{{ WHATSAPP_FLOAT_SHORT }}</p>
+    <p v-if="!onWholesale" class="whatsapp-float-note whatsapp-float-note--full">{{ WHATSAPP_NOTICE }}</p>
+    <p v-if="!onWholesale" class="whatsapp-float-note whatsapp-float-note--short">{{ WHATSAPP_FLOAT_SHORT }}</p>
     <a
       :href="waUrl"
       class="whatsapp-float"
-      :aria-label="WHATSAPP_BUTTON_LABEL"
-      :title="WHATSAPP_BUTTON_LABEL"
+      :aria-label="label"
+      :title="label"
       @click="onClick"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">

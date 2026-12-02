@@ -7,6 +7,7 @@ const props = defineProps<{ items: WholesaleBestSellerDto[] }>();
 const { t } = useLocale();
 const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
 const cart = useWholesaleCartStore();
+const { product } = useWholesalePaths();
 const analytics = useAnalytics();
 const qty = reactive<Record<string, number>>({});
 
@@ -42,7 +43,7 @@ function add(item: WholesaleBestSellerDto) {
     </header>
     <div class="best__track">
       <article v-for="item in props.items" :key="item.id" class="best-card">
-        <NuxtLink :to="`/mayoristas/catalogo/${item.slug}`" class="best-card__media">
+        <NuxtLink :to="product(item.slug)" class="best-card__media">
           <img
             v-if="watchPrimaryImage(item)"
             :src="watchPrimaryImage(item)!"
@@ -61,7 +62,7 @@ function add(item: WholesaleBestSellerDto) {
         <div class="best-card__body">
           <p class="best-card__brand">{{ item.brand.name }}</p>
           <h3>
-            <NuxtLink :to="`/mayoristas/catalogo/${item.slug}`">{{ item.model }}</NuxtLink>
+            <NuxtLink :to="product(item.slug)">{{ item.model }}</NuxtLink>
           </h3>
           <p v-if="item.reference" class="best-card__ref">Ref. {{ item.reference }}</p>
           <p class="best-card__price">{{ formatCop(item.wholesalePrice ?? item.retailPrice) }}</p>

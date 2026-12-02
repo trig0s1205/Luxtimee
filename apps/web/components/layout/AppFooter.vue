@@ -3,7 +3,9 @@ import type { PlatformConfigDto } from '@luxtime/shared';
 import { STOREFRONT_CACHE_MS } from '~/utils/storefront-cache';
 import { WHATSAPP_NOTICE } from '~/utils/whatsapp-copy';
 
+const route = useRoute();
 const { t } = useLocale();
+const showPublicWhatsappNotice = computed(() => !route.path.startsWith('/mayoristas'));
 const { scrollToHomeSection } = useHomeSectionNav();
 
 async function onFooterSection(sectionId: string, event: MouseEvent) {
@@ -31,7 +33,7 @@ const { data: platform } = await useCachedAsyncData('footer-platform', () =>
         <p class="brand-name">LUXTIMEE</p>
         <p class="brand-tagline">Luxury Timepieces</p>
         <p>{{ t('footer.brandText') }}</p>
-        <p class="footer-whatsapp-note">{{ WHATSAPP_NOTICE }}</p>
+        <p v-if="showPublicWhatsappNotice" class="footer-whatsapp-note">{{ WHATSAPP_NOTICE }}</p>
       </div>
 
       <div class="footer-col">

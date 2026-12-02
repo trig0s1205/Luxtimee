@@ -1,12 +1,9 @@
 export function useWholesaleNav() {
   const route = useRoute();
 
-  const isWholesaleCatalogArea = computed(() => {
-    const path = route.path;
-    return path.startsWith('/mayoristas/catalogo')
-      || path === '/mayoristas/checkout'
-      || path === '/mayoristas/carrito';
-  });
+  const isWholesaleCatalogArea = computed(() =>
+    /^\/mayoristas\/[^/]+\/(catalogo|carrito|checkout)(\/|$)/.test(route.path),
+  );
 
   const isWholesaleLanding = computed(() => {
     const path = route.path;

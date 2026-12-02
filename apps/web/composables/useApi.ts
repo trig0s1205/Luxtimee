@@ -1,4 +1,5 @@
 import { API_TIMEOUT_MS } from '~/utils/api-timeout';
+import { wholesaleAccessHeaders } from '~/utils/wholesale-route';
 import {
   isTransientRequestError,
   isUnauthorizedError,
@@ -40,12 +41,14 @@ export function useApi() {
       });
     }
 
+    const route = useRoute();
     try {
       const response = await apiFetch(`${baseUrl}${path}`, {
         method: options.method ?? 'GET',
         body: options.body as Record<string, unknown> | BodyInit | null | undefined,
         query: options.query,
         signal: options.signal,
+        headers: wholesaleAccessHeaders(route.path),
         credentials: 'include',
         timeout: options.timeout ?? API_TIMEOUT_MS,
       });
@@ -74,10 +77,15 @@ export function useApi() {
       });
     }
     try {
+      const route = useRoute();
       const response = await fetch(`${baseUrl}${path}`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/pdf' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/pdf',
+          ...wholesaleAccessHeaders(route.path),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(API_TIMEOUT_MS),
       });

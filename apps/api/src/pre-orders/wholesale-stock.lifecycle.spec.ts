@@ -437,7 +437,7 @@ describe('ciclo de stock mayorista', () => {
     expect((await stockOf(c.id)).stock).toBe(10);
   });
 
-  it('el token se guarda hasheado y el vencimiento cierra la sesión', async () => {
+  it('el token se guarda hasheado y un vencimiento viejo no cierra el enlace', async () => {
     const row = await prisma.wholesaleAccess.findFirstOrThrow({
       where: { name: 'STOCK TEST' },
     });
@@ -450,26 +450,20 @@ describe('ciclo de stock mayorista', () => {
     const issued = await access.create({
       name: 'OTRO TOKEN',
       email: 'otro@example.com',
-      expiresAt: new Date(Date.now() + 60_000).toISOString(),
     });
     expect(issued.accessToken).toBeTruthy();
-    expect(issued.accessUrl).toContain(issued.accessToken!);
+    expect(issued.accessUrl).toContain(`/mayoristas/acceso/${issued.accessToken}`);
     expect(await access.getSessionFromToken(issued.accessToken)).toMatchObject({
       id: issued.id,
     });
-    await access.update(issued.id, {
-      expiresAt: new Date(Date.now() - 60_000).toISOString(),
+    await prisma.wholesaleAccess.update({
+      where: { id: issued.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
     });
-    expect(await access.getSessionFromToken(issued.accessToken)).toBeNull();
-    await expect(
-      access.activateSession(issued.accessToken!, {
-        cookie() {
-          return undefined;
-        },
-      } as never),
-    ).rejects.toThrow(/vencido/);
-    await access.update(issued.id, { expiresAt: null });
     expect(await access.getSessionFromToken(issued.accessToken)).toMatchObject({
+      id: issued.id,
+    });
+    await expect(access.activateSession(issued.accessToken!)).resolves.toMatchObject({
       id: issued.id,
     });
 

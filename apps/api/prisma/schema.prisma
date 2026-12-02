@@ -590,6 +590,7 @@ model WholesaleAccess {
   email           String?
   phone           String?
   accessTokenHash String    @unique
+  accessToken     String?   @unique
   isActive        Boolean   @default(true)
   grantedById     String?
   grantedAt       DateTime  @default(now())
