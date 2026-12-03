@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as QRCode from 'qrcode';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolvePublicWebOrigin } from '../common/utils/public-origin';
 import { slugify } from '../common/utils/slug.util';
 
 @Injectable()
@@ -24,7 +25,7 @@ export class CertificatesService {
     });
     if (!order?.paidAt) return [];
 
-    const siteUrl = this.config.get('FRONTEND_URL') ?? 'http://localhost:3000';
+    const siteUrl = resolvePublicWebOrigin(this.config);
     const created = [];
 
     for (const item of order.items) {

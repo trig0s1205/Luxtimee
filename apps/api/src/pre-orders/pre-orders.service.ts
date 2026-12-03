@@ -23,6 +23,7 @@ import {
   WHOLESALE_MIN_UNITS,
   type WholesaleQuotedLine,
 } from '@luxtime/shared';
+import { resolvePublicWebOrigin } from '../common/utils/public-origin';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SettingsService } from '../settings/settings.service';
@@ -174,8 +175,7 @@ export class PreOrdersService {
   }
 
   private frontendBase() {
-    const configured = this.config?.get<string>('FRONTEND_URL')?.trim();
-    return (configured || 'http://localhost:3000').replace(/\/$/, '');
+    return resolvePublicWebOrigin(this.config ?? { get: () => undefined });
   }
 
   private alertStaffNewPreOrder(order: OrderWithRelations) {

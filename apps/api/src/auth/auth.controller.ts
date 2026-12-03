@@ -16,6 +16,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
 import { Request, Response } from 'express';
 import { resolveClientIp } from '../common/utils/client-ip';
+import { resolvePublicWebOrigin } from '../common/utils/public-origin';
 import { AuthService } from './auth.service';
 import { resolveStaffLoginSlug } from './staff-login-slug';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -68,10 +69,7 @@ export class AuthController {
     const tokens = await this.authService.issueTokens(user);
     this.authService.setAuthCookies(res, tokens);
 
-    const frontend = this.config.get<string>(
-      'FRONTEND_URL',
-      'http://localhost:3000',
-    );
+    const frontend = resolvePublicWebOrigin(this.config);
     const slug = resolveStaffLoginSlug(
       this.config.get<string>('STAFF_LOGIN_SLUG'),
       this.config.get<string>('NODE_ENV'),

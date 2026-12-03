@@ -16,6 +16,7 @@ import type {
   WholesaleAccessDto,
   WholesaleSessionDto,
 } from '@luxtime/shared';
+import { resolvePublicWebOrigin } from '../common/utils/public-origin';
 import { generateWholesaleToken, hashWholesaleToken } from './wholesale-token';
 
 @Injectable()
@@ -26,11 +27,8 @@ export class WholesaleAccessService {
   ) {}
 
   private buildAccessUrl(token: string) {
-    const base = this.config.get<string>(
-      'FRONTEND_URL',
-      'http://localhost:3000',
-    );
-    return `${base.replace(/\/$/, '')}/mayoristas/acceso/${token}`;
+    const base = resolvePublicWebOrigin(this.config);
+    return `${base}/mayoristas/acceso/${token}`;
   }
 
   private mapRecord(
