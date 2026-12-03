@@ -1,6 +1,9 @@
 <template>
-  <div class="auth-shell">
-    <slot />
+  <div>
+    <LayoutStagingBanner />
+    <div class="auth-shell">
+      <slot />
+    </div>
   </div>
 </template>
 

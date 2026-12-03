@@ -58,6 +58,23 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck deploy/vps/*.sh deploy/vps/tests/*.sh
+          shellcheck deploy/vps/*.sh deploy/vps/tests/*.sh deploy/vps/staging/*.sh deploy/vps/staging/tests/*.sh
       - name: set-env con TTY simulado
         run: bash deploy/vps/tests/set-env-tty.sh
+      - name: set-env-staging con TTY simulado
+        run: bash deploy/vps/staging/tests/set-env-staging-tty.sh
+      - name: nombre de dumps de staging
+        run: bash deploy/vps/staging/tests/backup-name.sh
+
+  caddy-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: caddy validate
+        run: |
+          docker run --rm \
+            -e API_DOMAIN=api.example.test \
+            -e ACME_EMAIL=acme@example.test \
+            -v "$PWD/deploy/vps/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

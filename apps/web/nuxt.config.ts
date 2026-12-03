@@ -108,6 +108,7 @@ export default defineNuxtConfig({
       apiAssetsUrl: process.env.NUXT_PUBLIC_API_ASSETS_URL
         ?? (apiUpstream || process.env.NUXT_LAN === 'true' ? '' : 'http://localhost:3001'),
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+      appEnv: process.env.NUXT_PUBLIC_APP_ENV || '',
       staffLoginSlug: resolveStaffLoginSlug(
         process.env.NUXT_PUBLIC_STAFF_LOGIN_SLUG,
         process.env.NODE_ENV,

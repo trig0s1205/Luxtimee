@@ -95,6 +95,7 @@ En `apps/api/src/main.ts`:
 - En producción, `FRONTEND_URL` (lista separada por comas) define los orígenes permitidos.
 - Se añaden automáticamente variantes `www.` / sin `www.` del mismo host.
 - Incluye el dominio real de la tienda (ej. `https://www.luxtimee.com`).
+- Con `APP_ENV=staging` también se aceptan orígenes `https://*.vercel.app`. Sin esa variable el comportamiento es el de producción. Ver [`staging.md`](./staging.md).
 
 ---
 

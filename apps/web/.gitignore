@@ -23,3 +23,4 @@ logs
 .env.*
 !.env.example
 !.env.defaults
+!.env.preview.example

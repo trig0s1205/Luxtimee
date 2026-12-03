@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen bg-lux-black overflow-x-clip">
+    <LayoutStagingBanner />
     <UiStorefrontRouteProgress />
     <ClientOnly>
       <LazyLayoutLuxCursorTrail />
