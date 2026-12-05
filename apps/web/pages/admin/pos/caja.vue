@@ -231,7 +231,8 @@ onMounted(async () => {
         <input
           v-model="date"
           type="date"
-          class="admin-input"
+          class="admin-input admin-date-input"
+          aria-label="Fecha"
           @change="loadPreview"
         >
       </label>
@@ -426,11 +427,11 @@ onMounted(async () => {
       <div v-if="isAdmin" class="pos-caja-toolbar">
         <label class="pos-caja-field">
           <span>Desde</span>
-          <input v-model="from" type="date" class="admin-input">
+          <input v-model="from" type="date" class="admin-input admin-date-input" aria-label="Desde">
         </label>
         <label class="pos-caja-field">
           <span>Hasta</span>
-          <input v-model="to" type="date" class="admin-input">
+          <input v-model="to" type="date" class="admin-input admin-date-input" aria-label="Hasta">
         </label>
         <button type="button" class="admin-record-btn admin-record-btn--ghost" @click="historyPage = 1; loadHistory()">
           Filtrar

@@ -248,7 +248,8 @@ useSeoMeta({ title: 'Gastos — LUXTIMEE Admin' });
             v-model="form.spentAt"
             type="date"
             required
-            class="w-full bg-lux-black-2 border border-lux-gold/20 px-4 py-3 text-sm"
+            class="admin-date-input w-full"
+            aria-label="Fecha"
           >
         </label>
         <label class="block space-y-2">

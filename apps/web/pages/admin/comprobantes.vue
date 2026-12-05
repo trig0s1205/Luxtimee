@@ -200,6 +200,12 @@ function onListFilterChange() {
   void loadReceipts();
 }
 
+function clearListDates() {
+  listFrom.value = '';
+  listTo.value = '';
+  onListFilterChange();
+}
+
 function goToListPage(next: number) {
   listPage.value = next;
   void loadReceipts();
@@ -464,14 +470,36 @@ watch(claimStatus, () => {
         <option value="EMITIDO">Emitidos</option>
         <option value="ANULADO">Anulados</option>
       </select>
-      <label class="admin-comprobantes-date">
-        <span>Desde</span>
-        <input v-model="listFrom" type="date" class="admin-input" @change="onListFilterChange">
-      </label>
-      <label class="admin-comprobantes-date">
-        <span>Hasta</span>
-        <input v-model="listTo" type="date" class="admin-input" @change="onListFilterChange">
-      </label>
+      <div class="admin-comprobantes-dates">
+        <label class="admin-date-field">
+          <span>Desde</span>
+          <input
+            v-model="listFrom"
+            type="date"
+            class="admin-date-input"
+            aria-label="Desde"
+            @change="onListFilterChange"
+          >
+        </label>
+        <label class="admin-date-field">
+          <span>Hasta</span>
+          <input
+            v-model="listTo"
+            type="date"
+            class="admin-date-input"
+            aria-label="Hasta"
+            @change="onListFilterChange"
+          >
+        </label>
+        <button
+          v-if="listFrom || listTo"
+          type="button"
+          class="admin-date-clear"
+          @click="clearListDates"
+        >
+          Limpiar fechas
+        </button>
+      </div>
     </div>
 
     <p v-if="listPending && !listItems.length" class="admin-record-empty">Cargando comprobantes…</p>
@@ -850,20 +878,29 @@ watch(claimStatus, () => {
 
 <style scoped>
 .admin-comprobantes-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(9rem, 0.6fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: 0.75rem;
-  align-items: end;
   margin-bottom: 1rem;
 }
 
-.admin-comprobantes-date {
-  display: grid;
-  gap: 0.35rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+.admin-comprobantes-filters > :first-child {
+  flex: 1 1 16rem;
+  min-width: 16rem;
+}
+
+.admin-comprobantes-filters > .admin-filter-select {
+  flex: 0 1 11rem;
+  min-width: 9rem;
+}
+
+.admin-comprobantes-dates {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.75rem;
 }
 
 .admin-comprobantes-tabs {
@@ -928,15 +965,14 @@ watch(claimStatus, () => {
   background: #111111;
 }
 
-@media (max-width: 900px) {
-  .admin-comprobantes-filters {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 @media (max-width: 767px) {
-  .admin-comprobantes-filters {
-    grid-template-columns: 1fr;
+  .admin-comprobantes-dates {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .admin-comprobantes-dates .admin-date-field {
+    flex: 1 1 10.5rem;
   }
 
   .admin-comprobantes-tabs,

@@ -89,8 +89,8 @@ useSeoMeta({ title: 'Todas las ventas — LUXTIMEE Admin' });
       <button type="button" :class="{ active: channel === 'LOCAL' }" @click="channel = 'LOCAL'; page = 1">Local</button>
       <button type="button" :class="{ active: channel === 'WEB' }" @click="channel = 'WEB'; page = 1">Web</button>
       <input v-model="search" type="search" placeholder="Buscar" @change="page = 1">
-      <input v-model="from" type="date" @change="page = 1">
-      <input v-model="to" type="date" @change="page = 1">
+      <input v-model="from" type="date" class="admin-date-input" aria-label="Desde" @change="page = 1">
+      <input v-model="to" type="date" class="admin-date-input" aria-label="Hasta" @change="page = 1">
     </div>
     <div class="ventas-table-wrap">
       <table class="admin-table ventas-table">
