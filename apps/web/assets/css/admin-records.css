@@ -654,6 +654,87 @@
   margin-top: 8px;
 }
 
+.admin-shell .admin-date-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 10.5rem;
+}
+
+.admin-shell .admin-date-field > span {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lux-white-dim, rgba(255, 255, 255, 0.55));
+}
+
+.admin-shell input[type='date'].admin-date-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 10.5rem;
+  height: 42px;
+  margin: 0;
+  padding: 0 12px;
+  background: transparent;
+  border: var(--border-hairline);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: normal;
+  color: var(--white);
+  color-scheme: dark;
+}
+
+.admin-shell input[type='date'].admin-date-input:focus {
+  border-color: rgba(200, 169, 110, 0.22);
+  outline: none;
+  box-shadow: none;
+}
+
+.admin-shell input[type='date'].admin-date-input::-webkit-datetime-edit,
+.admin-shell input[type='date'].admin-date-input::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+.admin-shell input[type='date'].admin-date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+[data-theme='light'] .admin-shell input[type='date'].admin-date-input {
+  color-scheme: light;
+}
+
+.admin-shell .admin-date-clear {
+  align-self: end;
+  height: 42px;
+  padding: 0 12px;
+  border: var(--border-hairline);
+  background: transparent;
+  color: var(--lux-white-dim, rgba(255, 255, 255, 0.55));
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-date-clear:hover {
+  border-color: rgba(200, 169, 110, 0.45);
+  color: var(--lux-gold, #c8a96e);
+}
+
+.admin-shell .admin-filter-select {
+  box-sizing: border-box;
+  min-height: 42px;
+  background: transparent;
+  padding: 12px 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--white);
+}
+
 @media (max-width: 720px) {
   .admin-record-summary {
     grid-template-columns: 1fr;

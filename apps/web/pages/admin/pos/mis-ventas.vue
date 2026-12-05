@@ -189,7 +189,7 @@ onMounted(() => {
     <div class="admin-orders-search pos-sales-toolbar">
       <label class="pos-sales-field">
         <span>Fecha</span>
-        <input v-model="date" type="date" class="admin-input" @change="onDateChange">
+        <input v-model="date" type="date" class="admin-input admin-date-input" aria-label="Fecha" @change="onDateChange">
       </label>
       <label v-if="isAdmin" class="pos-sales-field">
         <span>Vendedor (id)</span>
