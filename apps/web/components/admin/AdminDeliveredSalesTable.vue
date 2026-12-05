@@ -289,15 +289,10 @@ function goToPage(next: number) {
         aria-label="Vista previa de imagen"
         @click.self="lightboxSrc = null"
       >
-        <button
-          type="button"
-          class="ventas-lightbox-close"
-          aria-label="Cerrar"
-          @click="lightboxSrc = null"
-        >
-          ✕
-        </button>
-        <img :src="lightboxSrc" alt="Vista previa" class="ventas-lightbox-img" />
+        <UiModalHeader show-back show-close @back="lightboxSrc = null" @close="lightboxSrc = null" />
+        <div class="ventas-lightbox-stage">
+          <img :src="lightboxSrc" alt="Vista previa" class="ventas-lightbox-img" />
+        </div>
       </div>
     </Teleport>
   </div>
@@ -396,27 +391,23 @@ function goToPage(next: number) {
   inset: 0;
   background: rgba(0, 0, 0, 0.85);
   display: flex;
+  flex-direction: column;
+  z-index: 9999;
+}
+
+.ventas-lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  padding: 16px;
 }
 
 .ventas-lightbox-img {
   max-width: 90vw;
-  max-height: 85vh;
+  max-height: 100%;
   object-fit: contain;
   border-radius: 6px;
-}
-
-.ventas-lightbox-close {
-  position: absolute;
-  top: 16px;
-  right: 20px;
-  background: none;
-  border: none;
-  color: #fff;
-  font-size: 1.4rem;
-  cursor: pointer;
-  line-height: 1;
 }
 </style>

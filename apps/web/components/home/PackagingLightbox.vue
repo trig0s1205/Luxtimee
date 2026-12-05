@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const { resolve } = useMediaUrl();
 const index = ref(0);
-const closeBtn = ref<HTMLButtonElement | null>(null);
+const headerRef = ref<{ focusClose: () => void } | null>(null);
 let previousOverflow = '';
 
 const current = computed(() => props.photos[index.value] ?? null);
@@ -52,7 +52,7 @@ onMounted(() => {
   previousOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
   window.addEventListener('keydown', onKey);
-  nextTick(() => closeBtn.value?.focus());
+  nextTick(() => headerRef.value?.focusClose());
 });
 
 onBeforeUnmount(() => {
@@ -74,15 +74,14 @@ watch(() => props.photos.length, () => {
       aria-label="Fotos de empaque"
       @click="emit('close')"
     >
-      <button
-        ref="closeBtn"
-        type="button"
-        class="lux-pack-lightbox__close"
-        aria-label="Cerrar"
-        @click.stop="emit('close')"
-      >
-        ×
-      </button>
+      <UiModalHeader
+        ref="headerRef"
+        show-back
+        show-close
+        @back="emit('close')"
+        @close="emit('close')"
+      />
+      <div class="lux-pack-lightbox__stage" @click.stop>
       <button
         v-if="photos.length > 1"
         type="button"
@@ -113,6 +112,7 @@ watch(() => props.photos.length, () => {
       >
         ›
       </button>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -123,11 +123,19 @@ watch(() => props.photos.length, () => {
   inset: 0;
   z-index: 110000;
   display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.92);
+}
+
+.lux-pack-lightbox__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 4.5rem 1.25rem 2rem;
-  background: rgba(0, 0, 0, 0.92);
+  padding: 1.25rem;
 }
 
 .lux-pack-lightbox__figure {
@@ -162,21 +170,11 @@ watch(() => props.photos.length, () => {
   letter-spacing: 0.16em;
 }
 
-.lux-pack-lightbox__close,
 .lux-pack-lightbox__nav {
   border: 1px solid rgba(200, 169, 110, 0.35);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
   cursor: pointer;
-}
-
-.lux-pack-lightbox__close {
-  position: absolute;
-  top: 1.25rem;
-  right: 1.25rem;
-  width: 40px;
-  height: 40px;
-  font-size: 24px;
 }
 
 .lux-pack-lightbox__nav {

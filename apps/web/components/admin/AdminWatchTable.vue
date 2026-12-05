@@ -159,6 +159,7 @@ function closeLightbox() {
       </tbody>
     </table>
 
+    <Teleport to="body">
     <div
       v-if="lightboxSrc"
       class="admin-table-lightbox"
@@ -166,11 +167,12 @@ function closeLightbox() {
       aria-modal="true"
       @click.self="closeLightbox"
     >
-      <button type="button" class="admin-table-lightbox-close" aria-label="Cerrar" @click="closeLightbox">
-        ×
-      </button>
-      <img :src="lightboxSrc" alt="Vista previa del reloj" class="admin-table-lightbox-img">
+      <UiModalHeader show-back show-close @back="closeLightbox" @close="closeLightbox" />
+      <div class="admin-table-lightbox-stage">
+        <img :src="lightboxSrc" alt="Vista previa del reloj" class="admin-table-lightbox-img">
+      </div>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -424,31 +426,25 @@ function closeLightbox() {
 .admin-table-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.admin-table-lightbox-stage {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.88);
 }
 
 .admin-table-lightbox-img {
   max-width: min(90vw, 560px);
-  max-height: 85vh;
+  max-height: 100%;
   object-fit: contain;
-}
-
-.admin-table-lightbox-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(200, 169, 110, 0.3);
-  background: transparent;
-  color: var(--lux-white);
-  font-size: 22px;
-  cursor: pointer;
 }
 
 @media (max-width: 1200px) {

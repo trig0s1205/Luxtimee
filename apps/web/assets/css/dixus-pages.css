@@ -801,72 +801,19 @@
 
 .product-detail-content {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 900px;
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: var(--black-2);
   border-radius: 4px;
-  padding: 40px;
+  padding: 0;
 }
 
-.detail-back-btn {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px 0 10px;
-  border: 1px solid rgba(20, 20, 20, 0.12);
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--white-dim);
-  cursor: pointer;
-  transition: color 0.25s, border-color 0.25s, background 0.25s;
-}
-
-.detail-back-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.detail-back-btn__label {
-  font-family: var(--font-body);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.detail-back-btn:hover,
-.detail-back-btn:focus-visible {
-  color: var(--white);
-  border-color: rgba(200, 169, 110, 0.55);
-  background: rgba(200, 169, 110, 0.1);
-  outline: none;
-}
-
-.detail-close-btn {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 40px;
-  height: 40px;
-  border: var(--border-hairline);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--white-dim);
-  font-size: 24px;
-  cursor: pointer;
-  transition: color 0.3s, border-color 0.3s;
-  z-index: 2;
-}
-
-.detail-close-btn:hover {
-  color: var(--gold);
-  border-color: var(--gold);
+.product-detail-body {
+  padding: 24px 40px 40px;
 }
 
 .detail-wrapper {
@@ -2493,22 +2440,12 @@ body.cart-scroll-lock {
     gap: 10px;
   }
 
-  .detail-back-btn {
-    top: max(12px, env(safe-area-inset-top, 0px));
-    left: max(12px, env(safe-area-inset-left, 0px));
-    width: 40px;
-    min-height: 40px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .detail-back-btn__label {
-    display: none;
+  .product-detail-body {
+    padding: 16px 16px 24px;
   }
 
   .product-detail-content {
-    padding: 52px 16px 24px;
-    max-height: calc(100dvh - 16px);
+    max-height: 100dvh;
     border-radius: 0;
   }
 

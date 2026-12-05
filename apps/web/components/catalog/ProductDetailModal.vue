@@ -61,11 +61,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
       @click="onOverlayClick"
     >
       <div class="product-detail-content product-detail-content--scroll">
-        <button type="button" class="detail-back-btn" :aria-label="t('nav.back')" @click="closeProduct">
-          <UiBackArrowIcon />
-          <span class="detail-back-btn__label">{{ t('nav.back') }}</span>
-        </button>
-        <button type="button" class="detail-close-btn" aria-label="Cerrar" @click="closeProduct">×</button>
+        <UiModalHeader
+          show-back
+          show-close
+          :back-label="t('nav.back')"
+          @back="closeProduct"
+          @close="closeProduct"
+        />
+        <div class="product-detail-body">
         <div v-if="loading" class="detail-wrapper detail-wrapper--skeleton" aria-busy="true">
           <div class="detail-skeleton-image storefront-shimmer" />
           <div class="detail-skeleton-info">
@@ -115,6 +118,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
               </ul>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

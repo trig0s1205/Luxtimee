@@ -92,14 +92,11 @@ onUnmounted(() => {
         @click="onOverlayClick"
       >
         <div class="limited-promo__panel">
-          <button
-            type="button"
-            class="limited-promo__close"
-            :aria-label="t('home.limitedPromoClose')"
-            @click="close"
-          >
-            ×
-          </button>
+          <UiModalHeader
+            show-close
+            :close-label="t('home.limitedPromoClose')"
+            @close="close"
+          />
 
           <div class="limited-promo__glow" aria-hidden="true" />
 
@@ -152,6 +149,7 @@ onUnmounted(() => {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(920px, 100%);
   max-height: min(90vh, 720px);
   overflow: hidden;
@@ -168,26 +166,8 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
-.limited-promo__close {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 3;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  color: var(--white);
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.limited-promo__close:hover {
-  border-color: rgba(200, 169, 110, 0.65);
-  color: var(--gold-light);
+.limited-promo__panel > :first-child {
+  grid-column: 1 / -1;
 }
 
 .limited-promo__visual {
