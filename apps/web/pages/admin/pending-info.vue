@@ -96,6 +96,7 @@ function thumbUrl(item: PendingWatchItemDto) {
 }
 
 const lightboxSrc = ref<string | null>(null);
+useBodyScrollLock(() => showForm.value || Boolean(lightboxSrc.value));
 
 function openLightbox(src: string) {
   lightboxSrc.value = src;

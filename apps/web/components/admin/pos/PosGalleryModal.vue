@@ -9,6 +9,8 @@ import {
   warrantyLabel,
 } from '~/utils/pos-catalog';
 
+useBodyScrollLock(true);
+
 const props = defineProps<{
   watch: PosCatalogWatchDto;
   cartQty: number;

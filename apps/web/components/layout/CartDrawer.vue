@@ -2,6 +2,7 @@
 import { formatCop } from '~/utils/format';
 
 const { open, channel, closeCart } = useCartDrawer();
+useBodyScrollLock(open);
 const retailCart = useCartStore();
 const wholesaleCart = useWholesaleCartStore();
 useWholesaleQuote();

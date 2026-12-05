@@ -5,6 +5,7 @@ import { formatCop } from '~/utils/format';
 import { extractApiErrorMessage } from '~/utils/api-error';
 
 const props = defineProps<{ order: OrderDto }>();
+useBodyScrollLock(true);
 const emit = defineEmits<{ close: []; saved: [] }>();
 
 const api = useApi();

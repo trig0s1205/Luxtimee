@@ -82,6 +82,7 @@ const discountReason = ref('');
 const payments = ref<PaymentDraft[]>([emptyPayment('EFECTIVO')]);
 const selling = ref(false);
 const successSale = ref<PosSaleResultDto | null>(null);
+useBodyScrollLock(() => Boolean(successSale.value));
 const successPhone = ref('');
 const idempotencyKey = ref(crypto.randomUUID());
 let hintTimer: ReturnType<typeof setTimeout> | null = null;

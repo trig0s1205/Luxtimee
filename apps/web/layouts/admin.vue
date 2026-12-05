@@ -173,14 +173,7 @@ const bulkNotice = computed(() => {
 
 const { open: sidebarOpen, close: closeSidebar } = useAdminSidebar();
 
-watch(sidebarOpen, (isOpen) => {
-  if (!import.meta.client) return;
-  document.body.style.overflow = isOpen ? 'hidden' : '';
-});
-
-onBeforeUnmount(() => {
-  if (import.meta.client) document.body.style.overflow = '';
-});
+useBodyScrollLock(sidebarOpen);
 
 async function logout() {
   const auth = useAuthStore();

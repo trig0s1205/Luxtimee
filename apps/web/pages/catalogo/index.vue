@@ -12,7 +12,7 @@ const apiBase = useApiBaseUrl();
 const { observe } = useRevealObserver();
 const { t } = useLocale();
 
-const MOBILE_COLS_PER_ROW = 7;
+const MOBILE_COLS_PER_ROW = 3;
 const GENDER_OPTIONS = ['Hombre', 'Mujer', 'Unisex'] as const;
 const FILTER_NONE = '';
 
@@ -145,6 +145,7 @@ const activeFilterCount = computed(() => [
 ].filter(Boolean).length);
 
 const filterDrawerOpen = ref(false);
+useBodyScrollLock(filterDrawerOpen);
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -591,6 +592,7 @@ onMounted(() => {
             <div v-for="r in 4" :key="r" class="catalog-skeleton-mobile-row">
               <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
               <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
+              <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
             </div>
           </div>
         </div>
@@ -860,6 +862,8 @@ onMounted(() => {
   position: fixed;
   inset: 0;
   z-index: 200;
+  touch-action: none;
+  overscroll-behavior: none;
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -919,6 +923,9 @@ onMounted(() => {
 .catalog-filter-drawer__body {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -1030,7 +1037,7 @@ onMounted(() => {
   }
 
   .catalog-skeleton-card--peek {
-    flex: 0 0 calc(50% - 5px);
+    flex: 1 1 0;
     min-width: 0;
   }
 }

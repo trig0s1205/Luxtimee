@@ -37,6 +37,7 @@ const voidPending = ref(false);
 const hideTarget = ref<PosMySaleDto | null>(null);
 const hidePending = ref(false);
 const bulkHideOpen = ref(false);
+useBodyScrollLock(() => Boolean(voidTarget.value || hideTarget.value || bulkHideOpen.value));
 const bulkHidePending = ref(false);
 
 function sameBogotaDay(iso: string) {

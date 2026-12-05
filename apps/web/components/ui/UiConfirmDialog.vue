@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { state, accept, cancel } = useConfirm();
+useBodyScrollLock(() => state.value.open);
 </script>
 
 <template>
@@ -37,6 +38,8 @@ const { state, accept, cancel } = useConfirm();
 
 <style scoped>
 .lux-confirm-overlay {
+  touch-action: none;
+  overscroll-behavior: none;
   position: fixed;
   inset: 0;
   z-index: 1300;

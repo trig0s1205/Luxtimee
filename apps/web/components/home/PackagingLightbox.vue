@@ -12,8 +12,6 @@ const emit = defineEmits<{ close: [] }>();
 const { resolve } = useMediaUrl();
 const index = ref(0);
 const closeBtn = ref<HTMLButtonElement | null>(null);
-let previousOverflow = '';
-
 const current = computed(() => props.photos[index.value] ?? null);
 const largeSrc = computed(() => {
   const url = current.value?.imageUrl;
@@ -47,16 +45,15 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+useBodyScrollLock(true);
+
 onMounted(() => {
   index.value = clamp(props.startIndex ?? 0);
-  previousOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
   window.addEventListener('keydown', onKey);
   nextTick(() => closeBtn.value?.focus());
 });
 
 onBeforeUnmount(() => {
-  document.body.style.overflow = previousOverflow;
   window.removeEventListener('keydown', onKey);
 });
 
@@ -119,6 +116,8 @@ watch(() => props.photos.length, () => {
 
 <style scoped>
 .lux-pack-lightbox {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   position: fixed;
   inset: 0;
   z-index: 110000;
