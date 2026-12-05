@@ -52,8 +52,7 @@ onUnmounted(() => {
           class="landing-ads-modal"
           :class="`landing-ads-modal--${ad.type}`"
         >
-          <!-- Close -->
-          <button class="landing-ads-close" type="button" aria-label="Cerrar" @click="close">✕</button>
+          <UiModalHeader show-close @close="close" />
 
           <template v-if="ad.type === 'spotlight'">
             <div v-if="ad.imageUrl" class="landing-ads-frame landing-ads-frame--spotlight">
@@ -144,6 +143,8 @@ onUnmounted(() => {
 
 .landing-ads-modal {
   position: relative;
+  display: flex;
+  flex-direction: column;
   background: #0b0b0b;
   border: 1px solid rgba(201, 168, 76, 0.45);
   border-radius: 18px;
@@ -155,24 +156,6 @@ onUnmounted(() => {
     0 0 0 1px rgba(201, 168, 76, 0.12),
     0 28px 80px rgba(0, 0, 0, 0.72),
     0 0 48px rgba(201, 168, 76, 0.16);
-}
-
-.landing-ads-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(201, 168, 76, 0.45);
-  color: #fff;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  font-size: 0.8rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .landing-ads-frame {

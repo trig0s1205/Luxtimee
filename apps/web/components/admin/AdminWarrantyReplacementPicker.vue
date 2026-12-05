@@ -220,10 +220,10 @@ function closeLightbox() {
         aria-modal="true"
         @click.self="closeLightbox"
       >
-        <button type="button" class="admin-warranty-picker__lightbox-close" aria-label="Cerrar" @click="closeLightbox">
-          ×
-        </button>
-        <img :src="lightboxSrc" alt="Vista ampliada del reloj" class="admin-warranty-picker__lightbox-img">
+        <UiModalHeader show-back show-close @back="closeLightbox" @close="closeLightbox" />
+        <div class="admin-warranty-picker__lightbox-stage">
+          <img :src="lightboxSrc" alt="Vista ampliada del reloj" class="admin-warranty-picker__lightbox-img">
+        </div>
       </div>
     </Teleport>
   </div>
@@ -403,28 +403,22 @@ function closeLightbox() {
   inset: 0;
   z-index: 10050;
   display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.9);
+}
+
+.admin-warranty-picker__lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.9);
 }
 
 .admin-warranty-picker__lightbox-img {
   max-width: min(90vw, 640px);
-  max-height: 85vh;
+  max-height: 100%;
   object-fit: contain;
-}
-
-.admin-warranty-picker__lightbox-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(200, 169, 110, 0.35);
-  background: transparent;
-  color: var(--lux-white);
-  font-size: 22px;
-  cursor: pointer;
 }
 </style>

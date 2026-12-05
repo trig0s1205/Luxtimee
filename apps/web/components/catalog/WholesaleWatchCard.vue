@@ -164,18 +164,15 @@ const stockTone = computed(() => {
         class="ww-lightbox"
         @click="closeLightbox"
       >
+        <UiModalHeader show-back show-close @back="closeLightbox" @close="closeLightbox" />
+        <div class="ww-lightbox-stage">
         <img
           :src="lightboxUrl"
           class="ww-lightbox-img"
           alt="Imagen ampliada"
           @click.stop
         >
-        <button
-          type="button"
-          class="ww-lightbox-close"
-          aria-label="Cerrar"
-          @click="closeLightbox"
-        >×</button>
+        </div>
       </div>
     </Teleport>
   </div>
@@ -449,9 +446,16 @@ const stockTone = computed(() => {
   background: rgba(0, 0, 0, 0.92);
   z-index: 9999;
   display: flex;
+  flex-direction: column;
+  cursor: zoom-out;
+}
+
+.ww-lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  cursor: zoom-out;
 }
 
 .ww-lightbox-img {
@@ -461,20 +465,4 @@ const stockTone = computed(() => {
   cursor: default;
 }
 
-.ww-lightbox-close {
-  position: absolute;
-  top: 16px;
-  right: 20px;
-  background: transparent;
-  border: none;
-  color: #fff;
-  font-size: 36px;
-  cursor: pointer;
-  line-height: 1;
-  opacity: 0.8;
-}
-
-.ww-lightbox-close:hover {
-  opacity: 1;
-}
 </style>

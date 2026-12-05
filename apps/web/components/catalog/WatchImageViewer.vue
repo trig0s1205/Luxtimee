@@ -27,7 +27,7 @@ const ty = ref(0);
 const stageEl = ref<HTMLElement | null>(null);
 const imgEl = ref<HTMLImageElement | null>(null);
 const rootEl = ref<HTMLElement | null>(null);
-const closeBtn = ref<HTMLButtonElement | null>(null);
+const headerRef = ref<{ focusClose: () => void } | null>(null);
 
 let restoreFocus: HTMLElement | null = null;
 const pointers = new Map<number, { x: number; y: number }>();
@@ -236,7 +236,7 @@ onMounted(() => {
   index.value = stepViewerIndex(props.startIndex, props.slides.length, 0);
   restoreFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   window.addEventListener('keydown', onKey);
-  nextTick(() => closeBtn.value?.focus());
+  nextTick(() => headerRef.value?.focusClose());
 });
 
 onBeforeUnmount(() => {
@@ -257,15 +257,23 @@ watch(index, () => resetZoom());
       aria-label="Foto del reloj"
       @click="onBackdrop"
     >
-      <div class="watch-zoom__bar">
+      <UiModalHeader
+        ref="headerRef"
+        show-back
+        show-close
+        @back="requestClose"
+        @close="requestClose"
+      >
         <p class="watch-zoom__count">{{ index + 1 }} / {{ slides.length }}</p>
-        <div class="watch-zoom__tools">
-          <button type="button" aria-label="Alejar" @click="zoomBy(0.8)">−</button>
-          <button type="button" aria-label="Acercar" @click="zoomBy(1.25)">+</button>
-          <button type="button" aria-label="Restablecer zoom" @click="resetZoom">1:1</button>
-          <button ref="closeBtn" type="button" aria-label="Cerrar" @click="requestClose">×</button>
-        </div>
-      </div>
+        <template #end>
+          <div class="watch-zoom__tools">
+            <button type="button" aria-label="Alejar" @click="zoomBy(0.8)">−</button>
+            <button type="button" aria-label="Acercar" @click="zoomBy(1.25)">+</button>
+            <button type="button" aria-label="Restablecer zoom" @click="resetZoom">1:1</button>
+          </div>
+        </template>
+      </UiModalHeader>
+      <div class="watch-zoom__body">
       <button
         v-if="slides.length > 1"
         type="button"
@@ -303,6 +311,7 @@ watch(index, () => resetZoom());
       >
         ›
       </button>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -314,27 +323,24 @@ watch(index, () => resetZoom());
   position: fixed;
   inset: 0;
   z-index: 200000;
+  display: flex;
+  flex-direction: column;
   background: rgba(12, 10, 8, 0.94);
   color: #f3ead7;
   touch-action: none;
 }
 
-.watch-zoom__bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
+.watch-zoom__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 12px 8px;
+  align-items: stretch;
 }
 
 .watch-zoom__count {
   margin: 0;
-  font-size: 13px;
+  font-size: 11px;
   letter-spacing: 0.14em;
 }
 
@@ -348,14 +354,20 @@ watch(index, () => resetZoom());
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   border: 1px solid rgba(200, 169, 110, 0.45);
-  border-radius: 999px;
-  background: rgba(20, 16, 12, 0.72);
-  color: #e2c98a;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--white, #141414);
   font-size: 20px;
   cursor: pointer;
+}
+
+.watch-zoom__nav {
+  background: rgba(20, 16, 12, 0.72);
+  color: #e2c98a;
+  border-radius: 999px;
 }
 
 .watch-zoom__nav {
@@ -369,8 +381,10 @@ watch(index, () => resetZoom());
 .watch-zoom__nav--next { right: 10px; }
 
 .watch-zoom__stage {
-  position: absolute;
-  inset: 64px 56px 24px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 12px 56px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -389,7 +403,7 @@ watch(index, () => resetZoom());
 
 @media (max-width: 640px) {
   .watch-zoom__stage {
-    inset: 72px 8px max(16px, env(safe-area-inset-bottom));
+    margin: 8px 8px max(16px, env(safe-area-inset-bottom));
   }
 }
 </style>

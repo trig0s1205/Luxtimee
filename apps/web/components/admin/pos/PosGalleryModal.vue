@@ -24,7 +24,7 @@ const emit = defineEmits<{
 const { resolve } = useMediaUrl();
 const index = ref(0);
 const dialogEl = ref<HTMLElement | null>(null);
-const closeBtn = ref<HTMLButtonElement | null>(null);
+const headerRef = ref<{ focusClose: () => void } | null>(null);
 const imageBroken = ref(false);
 let touchX = 0;
 let previouslyFocused: HTMLElement | null = null;
@@ -122,7 +122,7 @@ onMounted(() => {
       ? document.activeElement
       : null;
   window.addEventListener('keydown', onKey, true);
-  nextTick(() => closeBtn.value?.focus());
+  nextTick(() => headerRef.value?.focusClose());
 });
 
 onBeforeUnmount(() => {
@@ -143,15 +143,13 @@ onBeforeUnmount(() => {
       aria-labelledby="pos-gallery-title"
       @click.self="emit('close')"
     >
-      <button
-        ref="closeBtn"
-        type="button"
-        class="pos-gallery__close"
-        aria-label="Cerrar"
-        @click="emit('close')"
-      >
-        ×
-      </button>
+      <UiModalHeader
+        ref="headerRef"
+        show-back
+        show-close
+        @back="emit('close')"
+        @close="emit('close')"
+      />
       <div class="pos-gallery__layout">
         <div
           class="pos-gallery__viewer"
@@ -244,31 +242,20 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 120000;
+  display: flex;
+  flex-direction: column;
   background: rgba(10, 10, 10, 0.92);
   color: #fff;
   overflow: auto;
-  padding: 1rem;
-}
-
-.pos-gallery__close {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: transparent;
-  color: #fff;
-  font-size: 1.6rem;
-  cursor: pointer;
-  z-index: 1;
 }
 
 .pos-gallery__layout {
   display: grid;
   gap: 1rem;
   max-width: 1100px;
-  margin: 3rem auto 1rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1rem;
 }
 
 @media (min-width: 900px) {

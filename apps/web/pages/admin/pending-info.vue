@@ -331,6 +331,7 @@ useSeoMeta({ title: 'Pendientes de info — LUXTIMEE Admin' });
       </div>
     </Teleport>
 
+    <Teleport to="body">
     <div
       v-if="lightboxSrc"
       class="pending-info-lightbox"
@@ -338,11 +339,12 @@ useSeoMeta({ title: 'Pendientes de info — LUXTIMEE Admin' });
       aria-modal="true"
       @click.self="closeLightbox"
     >
-      <button type="button" class="pending-info-lightbox-close" aria-label="Cerrar" @click="closeLightbox">
-        ×
-      </button>
-      <img :src="lightboxSrc" alt="Vista previa del reloj" class="pending-info-lightbox-img">
+      <UiModalHeader show-back show-close @back="closeLightbox" @close="closeLightbox" />
+      <div class="pending-info-lightbox-stage">
+        <img :src="lightboxSrc" alt="Vista previa del reloj" class="pending-info-lightbox-img">
+      </div>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -426,31 +428,25 @@ useSeoMeta({ title: 'Pendientes de info — LUXTIMEE Admin' });
 .pending-info-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.pending-info-lightbox-stage {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.88);
 }
 
 .pending-info-lightbox-img {
   max-width: min(90vw, 560px);
-  max-height: 85vh;
+  max-height: 100%;
   object-fit: contain;
-}
-
-.pending-info-lightbox-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(200, 169, 110, 0.3);
-  background: transparent;
-  color: var(--lux-white);
-  font-size: 22px;
-  cursor: pointer;
 }
 
 .pending-info-no-thumb {

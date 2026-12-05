@@ -104,8 +104,10 @@ watch(images, () => initCarousel(), { deep: true });
 
     <Teleport to="body">
       <div v-if="lightboxUrl" class="lux-proof-lightbox" @click="closeLightbox">
-        <button type="button" class="lux-proof-lightbox__close" aria-label="Cerrar" @click="closeLightbox">×</button>
-        <img :src="lightboxUrl" alt="Entrega LUXTIMEE" @click.stop>
+        <UiModalHeader show-back show-close @back="closeLightbox" @close="closeLightbox" />
+        <div class="lux-proof-lightbox__stage">
+          <img :src="lightboxUrl" alt="Entrega LUXTIMEE" @click.stop>
+        </div>
       </div>
     </Teleport>
   </section>
@@ -279,29 +281,23 @@ watch(images, () => initCarousel(), { deep: true });
   z-index: 10000;
   background: rgba(0, 0, 0, 0.92);
   display: flex;
+  flex-direction: column;
+}
+
+.lux-proof-lightbox__stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 1.5rem;
 }
 
 .lux-proof-lightbox img {
   max-width: min(920px, 100%);
-  max-height: 90vh;
+  max-height: 100%;
   object-fit: contain;
   border: 1px solid rgba(200, 169, 110, 0.25);
-}
-
-.lux-proof-lightbox__close {
-  position: absolute;
-  top: 1.25rem;
-  right: 1.25rem;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--white);
-  font-size: 24px;
-  cursor: pointer;
 }
 
 @media (max-width: 640px) {

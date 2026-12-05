@@ -28,10 +28,10 @@ onBeforeUnmount(() => {
       aria-label="Vista previa de la imagen"
       @click.self="emit('close')"
     >
-      <button type="button" class="admin-image-lightbox__close" aria-label="Cerrar" @click="emit('close')">
-        ×
-      </button>
-      <img :src="src" alt="Vista previa" class="admin-image-lightbox__img">
+      <UiModalHeader show-back show-close @back="emit('close')" @close="emit('close')" />
+      <div class="admin-image-lightbox__stage">
+        <img :src="src" alt="Vista previa" class="admin-image-lightbox__img">
+      </div>
     </div>
   </Teleport>
 </template>
@@ -42,28 +42,22 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: 10050;
   display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.admin-image-lightbox__stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.88);
 }
 
 .admin-image-lightbox__img {
   max-width: min(92vw, 720px);
-  max-height: 86vh;
+  max-height: 100%;
   object-fit: contain;
-}
-
-.admin-image-lightbox__close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(200, 169, 110, 0.3);
-  background: transparent;
-  color: #fff;
-  font-size: 22px;
-  cursor: pointer;
 }
 </style>
