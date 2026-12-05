@@ -32,72 +32,61 @@ function goCatalog() {
     <section class="error-page">
       <div class="error-stage">
         <div class="error-art" aria-hidden="true">
-          <svg viewBox="0 0 320 360" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              class="art-branch"
-              d="M18 46c42-18 78-14 112 2 28 13 52 14 86 4 22-6 40-18 62-28"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-            />
-            <path
-              d="M148 42c-6 10-8 18-6 28"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-            />
-            <g class="art-swing">
+          <svg viewBox="0 0 260 340" xmlns="http://www.w3.org/2000/svg">
+            <g class="art-sway">
               <path
-                d="M146 68v28"
+                d="M108 78c-6-28 8-46 28-46"
+                fill="none"
                 stroke="currentColor"
-                stroke-width="1.2"
+                stroke-width="3.2"
                 stroke-linecap="round"
               />
-              <circle cx="146" cy="64" r="2.2" stroke="currentColor" stroke-width="1.2" />
-              <circle cx="160" cy="148" r="62" stroke="currentColor" stroke-width="1.6" />
-              <circle cx="160" cy="148" r="50" stroke="currentColor" stroke-width="1" />
+              <ellipse cx="86" cy="58" rx="22" ry="16" fill="#E8833A" stroke="currentColor" stroke-width="2.4" />
+              <ellipse cx="174" cy="58" rx="22" ry="16" fill="#E8833A" stroke="currentColor" stroke-width="2.4" />
+              <circle cx="130" cy="36" r="5" fill="#F7F1E6" stroke="currentColor" stroke-width="2" />
               <path
-                d="M118 188c8 10 18 22 22 40M160 210c2 16 6 28 4 42M198 186c-4 14-2 26 6 40"
+                d="M112 248c-2 36-6 52-14 62M148 248c2 36 8 52 16 62"
+                fill="none"
                 stroke="currentColor"
-                stroke-width="1.4"
+                stroke-width="3.2"
                 stroke-linecap="round"
               />
+              <ellipse cx="90" cy="316" rx="18" ry="9" fill="#F7F1E6" stroke="currentColor" stroke-width="2.2" />
+              <ellipse cx="172" cy="316" rx="18" ry="9" fill="#F7F1E6" stroke="currentColor" stroke-width="2.2" />
               <path
-                d="M112 214c14 6 22 18 20 32M206 210c-10 8-12 20-6 34"
+                d="M58 168c-28-6-42 18-36 40"
+                fill="none"
                 stroke="currentColor"
-                stroke-width="1.2"
-                stroke-linecap="round"
-                opacity="0.7"
-              />
-              <path
-                class="art-dizzy"
-                d="M138 136c2-6 8-6 10 0s8 6 10 0M172 136c2-6 8-6 10 0s8 6 10 0"
-                stroke="currentColor"
-                stroke-width="1.3"
+                stroke-width="3.2"
                 stroke-linecap="round"
               />
-              <path
-                d="M142 168c8 6 20 6 36-2"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linecap="round"
-              />
-              <g class="art-hands">
+              <ellipse cx="28" cy="214" rx="13" ry="11" fill="#F7F1E6" stroke="currentColor" stroke-width="2.2" transform="rotate(-18 28 214)" />
+              <g class="art-wave">
                 <path
-                  d="M160 148c18-22 8-36-6-28"
+                  d="M202 150c28-8 46-36 34-58"
+                  fill="none"
                   stroke="currentColor"
-                  stroke-width="1.5"
+                  stroke-width="3.2"
                   stroke-linecap="round"
                 />
-                <path
-                  d="M160 148c-6 24 10 30 22 16"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                />
-                <circle cx="160" cy="148" r="2" fill="currentColor" />
+                <ellipse cx="228" cy="84" rx="13" ry="11" fill="#F7F1E6" stroke="currentColor" stroke-width="2.2" transform="rotate(24 228 84)" />
               </g>
-              <path d="M128 118h8M184 118h8M160 100v8" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.55" />
+              <circle cx="130" cy="158" r="86" fill="#E8833A" stroke="currentColor" stroke-width="2.6" />
+              <circle cx="130" cy="158" r="68" fill="#F7F1E6" stroke="currentColor" stroke-width="2.2" />
+              <path d="M112 112c6-10 14-12 20-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M148 108c6-8 16-8 22 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <ellipse cx="112" cy="138" rx="13" ry="15" fill="#fff" stroke="currentColor" stroke-width="2.2" />
+              <ellipse cx="158" cy="136" rx="13" ry="15" fill="#fff" stroke="currentColor" stroke-width="2.2" />
+              <circle cx="116" cy="140" r="5.5" fill="currentColor" />
+              <circle cx="162" cy="138" r="5.5" fill="currentColor" />
+              <circle cx="118" cy="138" r="1.6" fill="#F7F1E6" />
+              <circle cx="164" cy="136" r="1.6" fill="#F7F1E6" />
+              <path d="M112 176c10 12 28 14 42 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <g class="art-hands">
+                <path d="M130 198V176" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M130 198l16 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="130" cy="198" r="3" fill="currentColor" />
+              </g>
             </g>
           </svg>
         </div>
@@ -149,13 +138,14 @@ function goCatalog() {
 }
 
 .error-art {
-  flex: 0 0 280px;
+  flex: 0 0 auto;
+  height: 320px;
   color: var(--white);
 }
 
 .error-art svg {
-  width: 100%;
-  height: auto;
+  height: 100%;
+  width: auto;
   display: block;
 }
 
@@ -227,31 +217,49 @@ function goCatalog() {
   color: var(--white);
 }
 
-.art-swing {
-  transform-origin: 146px 64px;
+.art-sway {
+  transform-origin: 130px 250px;
 }
 
 .art-hands {
-  transform-origin: 160px 148px;
+  transform-origin: 130px 198px;
+}
+
+.art-wave {
+  transform-origin: 202px 150px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .art-swing {
-    animation: error-swing 5.5s ease-in-out infinite;
+  .art-sway {
+    animation: error-swing 4.8s ease-in-out infinite;
   }
 
   .art-hands {
     animation: error-hands 22s linear infinite;
+  }
+
+  .art-wave {
+    animation: error-wave 3.2s ease-in-out infinite;
   }
 }
 
 @keyframes error-swing {
   0%,
   100% {
-    transform: rotate(-2.5deg);
+    transform: rotate(-2deg);
   }
   50% {
-    transform: rotate(2.5deg);
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes error-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-8deg);
   }
 }
 
@@ -274,8 +282,8 @@ function goCatalog() {
   }
 
   .error-art {
-    flex-basis: auto;
-    width: min(240px, 70vw);
+    height: 220px;
+    width: auto;
   }
 
   .error-copy,
