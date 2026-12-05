@@ -14,6 +14,21 @@ const watches = computed(() => props.watches ?? []);
 const showSkeleton = computed(() => watchesEnabled.value && !!props.pending && watches.value.length === 0);
 
 const rail = ref<HTMLElement | null>(null);
+const swipeHint = ref(true);
+let swipeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function hideSwipeHint() {
+  swipeHint.value = false;
+  if (swipeTimer) {
+    clearTimeout(swipeTimer);
+    swipeTimer = null;
+  }
+}
+
+function onRailScroll() {
+  const el = rail.value;
+  if (el && el.scrollLeft > 8) hideSwipeHint();
+}
 
 function scrollRail(direction: -1 | 1) {
   const el = rail.value;
@@ -22,6 +37,14 @@ function scrollRail(direction: -1 | 1) {
   const step = (card?.offsetWidth ?? 260) + 14;
   el.scrollBy({ left: direction * step, behavior: 'smooth' });
 }
+
+onMounted(() => {
+  swipeTimer = setTimeout(hideSwipeHint, 4500);
+});
+
+onUnmounted(() => {
+  if (swipeTimer) clearTimeout(swipeTimer);
+});
 </script>
 
 <template>
@@ -62,13 +85,23 @@ function scrollRail(direction: -1 | 1) {
       >
         ‹
       </button>
-      <div ref="rail" class="lux-collection__rail">
-        <CatalogProductCard
-          v-for="watch in watches"
-          :key="watch.id"
-          class="lux-collection__card"
-          :watch="watch"
-        />
+      <div class="lux-collection__rail-wrap">
+        <div
+          ref="rail"
+          class="lux-collection__rail"
+          :class="{ 'lux-collection__rail--peek': watches.length > 3 }"
+          @scroll.passive="onRailScroll"
+        >
+          <CatalogProductCard
+            v-for="watch in watches"
+            :key="watch.id"
+            class="lux-collection__card"
+            :watch="watch"
+          />
+        </div>
+        <p v-if="swipeHint && watches.length > 3" class="lux-collection__swipe" aria-hidden="true">
+          <span>Desliza →</span>
+        </p>
       </div>
       <button
         v-if="watches.length > 1"
@@ -219,9 +252,18 @@ function scrollRail(direction: -1 | 1) {
   display: none;
 }
 
+.lux-collection__rail-wrap {
+  position: relative;
+  min-width: 0;
+}
+
 .lux-collection__card {
   flex: 0 0 min(240px, 72vw);
   scroll-snap-align: start;
+}
+
+.lux-collection__swipe {
+  display: none;
 }
 
 .lux-collection__skeleton {
@@ -269,6 +311,44 @@ function scrollRail(direction: -1 | 1) {
   .lux-collection__cta { width: 100%; justify-content: center; }
   .lux-collection__showcase { grid-template-columns: 1fr; }
   .lux-collection__nav { display: none; }
+}
+
+@media (max-width: 639px) {
+  .lux-collection__rail {
+    gap: 8px;
+    scroll-snap-type: x mandatory;
+    padding-right: 0;
+  }
+
+  .lux-collection__card {
+    flex: 0 0 calc((100% - 16px) / 3);
+    scroll-snap-align: start;
+  }
+
+  .lux-collection__rail--peek .lux-collection__card {
+    flex-basis: calc((100% - 24px) / 3.28);
+  }
+
+  .lux-collection__swipe {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 12px;
+    width: 4.5rem;
+    margin: 0;
+    padding-right: 4px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--black-2) 72%);
+    color: var(--gold-light);
+    font-family: var(--font-body);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
 }
 
 @media (max-width: 480px) {

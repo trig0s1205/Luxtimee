@@ -25,6 +25,7 @@ const slides = computed(() => {
 
 const currentIndex = ref(0);
 const lightboxOpen = ref(false);
+useBodyScrollLock(lightboxOpen);
 const lightboxUrl = ref('');
 
 function prev() {
@@ -441,6 +442,8 @@ const stockTone = computed(() => {
 
 /* ── Lightbox ── */
 .ww-lightbox {
+  touch-action: none;
+  overscroll-behavior: none;
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.92);

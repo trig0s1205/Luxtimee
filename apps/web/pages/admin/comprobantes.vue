@@ -129,6 +129,7 @@ const savingNotes = ref(false);
 const updatingStatus = ref(false);
 
 const replaceOpen = ref(false);
+useBodyScrollLock(replaceOpen);
 const replacementSku = ref('');
 const replacementNote = ref('');
 

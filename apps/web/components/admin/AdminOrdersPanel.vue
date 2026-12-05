@@ -60,6 +60,7 @@ function downloadReceipt(order: OrderDto) {
 }
 
 const voidTarget = ref<OrderDto | null>(null);
+useBodyScrollLock(() => Boolean(voidTarget.value));
 const voidReasonInput = ref('');
 const voidPending = ref(false);
 const voidReasonClean = computed(() => voidReasonInput.value.trim());

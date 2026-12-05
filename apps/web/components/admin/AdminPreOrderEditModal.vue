@@ -4,6 +4,8 @@ import { formatCop } from '~/utils/format';
 import { extractApiErrorMessage } from '~/utils/api-error';
 import { searchEmptyMessage } from '~/utils/search-empty';
 
+useBodyScrollLock(true);
+
 const props = defineProps<{ order: OrderDto }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 

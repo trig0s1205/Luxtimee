@@ -9,6 +9,7 @@ const Draggable = defineAsyncComponent(() => import('vuedraggable'));
 const store = useWatchBulkDraftStore();
 const { confirm } = useConfirm();
 const open = ref(false);
+useBodyScrollLock(open);
 const narrow = ref(false);
 const input = ref<HTMLInputElement | null>(null);
 const zoomUrl = ref<string | null>(null);
