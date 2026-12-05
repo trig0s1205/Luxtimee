@@ -28,7 +28,7 @@ COOKIE_SAME_SITE=lax
 JWT_SECRET=<secreto del access, sin comillas>
 JWT_REFRESH_SECRET=<otro secreto>
 JWT_ACCESS_EXPIRES=15m
-JWT_REFRESH_EXPIRES=90d
+JWT_REFRESH_EXPIRES=30d
 FRONTEND_URL=https://www.luxtimee.com,https://luxtimee.com
 NODE_ENV=production
 ```

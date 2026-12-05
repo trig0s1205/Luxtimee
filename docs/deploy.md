@@ -38,7 +38,7 @@ Lista completa (ver comentarios en `apps/api/.env.example` y `deploy/vps/.env.pr
 - `NODE_ENV`, `USE_MOCKS`, `PORT`, `HOST`
 - `FRONTEND_URL`, `STAFF_LOGIN_SLUG`
 - `DATABASE_URL` (pooler 6543: `pgbouncer=true&connection_limit=10&pool_timeout=20`), `DIRECT_URL` (5432, solo migraciones)
-- `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES`, `JWT_REFRESH_EXPIRES`
+- `JWT_SECRET`, `JWT_REFRESH_SECRET` (obligatorio en producción y distinto de `JWT_SECRET`; si falta o es igual, la API no arranca), `JWT_ACCESS_EXPIRES`, `JWT_REFRESH_EXPIRES` (por defecto 30d)
 - `COOKIE_SAME_SITE`, `CLIENT_IP_SECRET`, `CRON_SECRET`
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_CALLBACK_URL`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`
