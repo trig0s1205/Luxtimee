@@ -25,7 +25,7 @@ En el panel del servicio → **Environment**:
 
 - Las claves con `sync: false` en `render.yaml` aparecen vacías: **llénalas a mano**.
 - Copia la lista desde `apps/api/.env.example`.
-- Obligatorias en producción típica: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, `CRON_SECRET`, `CLIENT_IP_SECRET`, Cloudinary, etc.
+- Obligatorias en producción típica: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (distinto de `JWT_SECRET`; si falta o es igual, la API no arranca), `FRONTEND_URL`, `CRON_SECRET`, `CLIENT_IP_SECRET`, Cloudinary, etc.
 - `NODE_ENV=production`, `USE_MOCKS=false` ya vienen en el Blueprint.
 - `PORT` lo asigna Render; no lo fijes a mano.
 - `GOOGLE_OAUTH_CALLBACK_URL` debe ser `https://TU-SERVICIO.onrender.com/api/v1/auth/google/callback` (o tu dominio custom).

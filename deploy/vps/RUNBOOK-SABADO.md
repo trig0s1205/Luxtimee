@@ -58,7 +58,7 @@ bash ./set-env.sh
 ni pegues un bloque que ocupe stdin: las respuestas igual salen del teclado.
 
 Los secretos obligatorios (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`,
-`JWT_REFRESH_SECRET`, `CRON_SECRET`, `CLIENT_IP_SECRET`, `CLOUDINARY_API_KEY`,
+`JWT_REFRESH_SECRET` (distinto de `JWT_SECRET`; si falta o es igual, la API no arranca), `CRON_SECRET`, `CLIENT_IP_SECRET`, `CLOUDINARY_API_KEY`,
 `CLOUDINARY_API_SECRET`) se vuelven a preguntar si quedan vacíos. La etiqueta
 «opcional, Enter=vacío» solo sale en claves que de verdad pueden ir vacías
 (`IMAGE_SERVICE_API_KEY`, `SMTP_PASS`, `RESEND_API_KEY`, WhatsApp, GA4, …).

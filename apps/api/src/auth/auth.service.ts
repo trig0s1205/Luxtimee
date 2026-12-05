@@ -12,6 +12,7 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { Response } from 'express';
 import { readJwtSecret, readTokenDuration } from './jwt-config';
+import { requireRefreshSecret } from './refresh-secret';
 import { hashPassword, verifyPassword } from './password.util';
 
 export const LOGIN_LOCKOUT_THRESHOLD = 5;
@@ -55,7 +56,6 @@ type SessionUser = {
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  private warnedRefreshFallback = false;
 
   constructor(
     private prisma: PrismaService,
@@ -68,18 +68,11 @@ export class AuthService {
   }
 
   private refreshSecret() {
-    const dedicated = this.config.get<string>('JWT_REFRESH_SECRET')?.trim();
-    if (dedicated) return dedicated;
-    if (
-      this.config.get('NODE_ENV') === 'production' &&
-      !this.warnedRefreshFallback
-    ) {
-      this.warnedRefreshFallback = true;
-      this.logger.warn(
-        'JWT_REFRESH_SECRET no está definido; se usa JWT_SECRET. Define un secreto distinto en Cloud Run.',
-      );
-    }
-    return this.accessSecret();
+    return requireRefreshSecret({
+      nodeEnv: this.config.get<string>('NODE_ENV'),
+      jwtSecret: this.config.get<string>('JWT_SECRET'),
+      jwtRefreshSecret: this.config.get<string>('JWT_REFRESH_SECRET'),
+    });
   }
 
   private accessDuration() {
@@ -87,7 +80,7 @@ export class AuthService {
   }
 
   private refreshDuration() {
-    return readTokenDuration(this.config.get<string>('JWT_REFRESH_EXPIRES'), '90d');
+    return readTokenDuration(this.config.get<string>('JWT_REFRESH_EXPIRES'), '30d');
   }
 
   async validateGoogleUser(profile: {

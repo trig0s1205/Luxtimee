@@ -5,9 +5,23 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { assertProductionRefreshSecret, productionFrontendMisconfigWarning } from './auth/refresh-secret';
 import { AbuseGuardMiddleware } from './common/middleware/abuse-guard.middleware';
 
 async function bootstrap() {
+  assertProductionRefreshSecret({
+    nodeEnv: process.env.NODE_ENV,
+    jwtSecret: process.env.JWT_SECRET,
+    jwtRefreshSecret: process.env.JWT_REFRESH_SECRET,
+  });
+  const misconfig = productionFrontendMisconfigWarning(
+    process.env.NODE_ENV,
+    process.env.FRONTEND_URL,
+  );
+  if (misconfig) {
+    console.error(`\n*** ${misconfig} ***\n`);
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.set('trust proxy', 1);
   const isProd = process.env.NODE_ENV === 'production';
