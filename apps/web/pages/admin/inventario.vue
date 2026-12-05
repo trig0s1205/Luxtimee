@@ -69,6 +69,7 @@ const listFilters = computed(() => ({
 }));
 
 const showForm = ref(false);
+useBodyScrollLock(showForm);
 const editingWatch = ref<WatchStaffDto | null>(null);
 const saving = ref(false);
 const submitError = ref('');

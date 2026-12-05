@@ -13,6 +13,7 @@ const loopedImages = computed(() => {
 });
 
 const lightboxUrl = ref<string | null>(null);
+useBodyScrollLock(() => Boolean(lightboxUrl.value));
 const cycleSeconds = ref(28);
 
 const {
@@ -273,6 +274,8 @@ watch(images, () => initCarousel(), { deep: true });
 }
 
 .lux-proof-lightbox {
+  touch-action: none;
+  overscroll-behavior: none;
   position: fixed;
   inset: 0;
   z-index: 10000;

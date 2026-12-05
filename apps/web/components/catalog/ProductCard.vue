@@ -157,4 +157,19 @@ function onAdd(e: Event) {
   bottom: 24px;
   z-index: 2;
 }
+
+@media (max-width: 639px) {
+  .products-card__add-slot {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+  }
+
+  .products-card__add {
+    right: 4px;
+    bottom: 6px;
+    width: 22px;
+    height: 22px;
+  }
+}
 </style>

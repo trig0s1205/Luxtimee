@@ -937,6 +937,10 @@ section.lux-collection.lux-collection--flush-top {
 
 .nav-menu-mobile.open {
   display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .nav-menu-mobile a {

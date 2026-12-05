@@ -12,6 +12,7 @@ type LabelWatch = {
 };
 
 const props = defineProps<{ watchIds: string[] }>();
+useBodyScrollLock(true);
 const emit = defineEmits<{ close: [] }>();
 
 const api = useApi();

@@ -41,6 +41,7 @@ const statusLabels: Record<string, string> = {
 };
 
 const lightboxSrc = ref<string | null>(null);
+useBodyScrollLock(() => Boolean(lightboxSrc.value));
 
 function openLightbox(src: string) {
   lightboxSrc.value = src;

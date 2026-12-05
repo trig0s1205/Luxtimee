@@ -35,6 +35,7 @@ const watches = ref<SafeWatch[]>([]);
 const pinned = ref<SafeWatch | null>(null);
 const listTotal = ref(0);
 const lightboxSrc = ref<string | null>(null);
+useBodyScrollLock(() => Boolean(lightboxSrc.value));
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 const selectedWatch = computed(() => {

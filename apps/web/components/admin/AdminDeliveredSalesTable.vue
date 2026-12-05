@@ -15,6 +15,7 @@ const toast = useToast();
 const PAGE_SIZE = 25;
 const page = ref(1);
 const lightboxSrc = ref<string | null>(null);
+useBodyScrollLock(() => Boolean(lightboxSrc.value));
 const expandedOrderId = ref<string | null>(null);
 const warrantyItemId = ref<string | null>(null);
 const savingWarrantyId = ref<string | null>(null);

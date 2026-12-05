@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const props = defineProps<{ src?: string | null }>();
+useBodyScrollLock(() => Boolean(props.src));
 const emit = defineEmits<{ close: [] }>();
 
 function onKey(event: KeyboardEvent) {

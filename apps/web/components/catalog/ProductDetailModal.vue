@@ -5,6 +5,7 @@ import { LUXTIMEE_EXPERIENCE_ITEMS } from '~/constants/luxtime-experience';
 import { WHATSAPP_PRODUCT_NOTE } from '~/utils/whatsapp-copy';
 
 const { open, slug, closeProduct } = useProductModal();
+useBodyScrollLock(open);
 const catalog = useCatalogData();
 const cart = useCartStore();
 const { t } = useLocale();
@@ -81,16 +82,30 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
         </div>
         <div v-else-if="product" class="detail-wrapper detail-wrapper--loaded">
           <div class="detail-image-col">
-            <div id="detail-image-container" class="detail-image-box">
-              <img
-                v-if="watchPrimaryImage(product)"
-                :src="watchPrimaryImage(product)"
-                :alt="`${product.brand.name} ${product.model}`"
-                class="product-real-img media-reveal"
-                :class="{ 'media-reveal--ready': detailImageReady }"
-                @load="detailImageReady = true"
-              >
-            </div>
+            <NuxtLink
+              :to="`/producto/${product.slug}`"
+              class="detail-image-link"
+              :aria-label="`Ver fotos de ${product.brand.name} ${product.model}`"
+              @click="closeProduct"
+            >
+              <div id="detail-image-container" class="detail-image-box">
+                <img
+                  v-if="watchPrimaryImage(product)"
+                  :src="watchPrimaryImage(product)"
+                  :alt="`${product.brand.name} ${product.model}`"
+                  class="product-real-img media-reveal"
+                  :class="{ 'media-reveal--ready': detailImageReady }"
+                  @load="detailImageReady = true"
+                >
+                <span class="detail-photos-hint">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                    <circle cx="12" cy="13" r="3.2" />
+                  </svg>
+                  Ver fotos
+                </span>
+              </div>
+            </NuxtLink>
           </div>
           <div class="detail-info-col">
             <p v-if="product.stock <= 3 && product.stock > 0" id="detail-badge" class="detail-badge">Edición limitada</p>
@@ -99,16 +114,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
             <p id="detail-ref" class="detail-ref">Ref. {{ product.slug }}</p>
             <p id="detail-price" class="detail-price">{{ formatCop(product.retailPrice) }}</p>
             <div class="detail-actions">
-              <button type="button" class="btn-add-to-cart" :disabled="product.stock === 0" @click="addToCart">
-                Agregar al carrito
-              </button>
               <NuxtLink
                 :to="`/producto/${product.slug}`"
                 class="btn-gallery-link"
                 @click="closeProduct"
               >
-                Ver fotos del reloj →
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                  <circle cx="12" cy="13" r="3.2" />
+                </svg>
+                Ver fotos del reloj
               </NuxtLink>
+              <button type="button" class="btn-add-to-cart" :disabled="product.stock === 0" @click="addToCart">
+                Agregar al carrito
+              </button>
             </div>
             <p class="product-whatsapp-note">{{ WHATSAPP_PRODUCT_NOTE }}</p>
             <div class="detail-experience detail-experience--gold">

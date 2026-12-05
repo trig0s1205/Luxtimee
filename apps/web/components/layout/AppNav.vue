@@ -6,6 +6,7 @@ const navEl = ref<HTMLElement | null>(null);
 const scrolled = ref(false);
 const navIntro = ref(false);
 const menuOpen = ref(false);
+useBodyScrollLock(menuOpen);
 const retailCart = useCartStore();
 const wholesaleCart = useWholesaleCartStore();
 const { openCart } = useCartDrawer();

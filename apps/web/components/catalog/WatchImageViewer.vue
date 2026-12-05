@@ -29,7 +29,6 @@ const imgEl = ref<HTMLImageElement | null>(null);
 const rootEl = ref<HTMLElement | null>(null);
 const headerRef = ref<{ focusClose: () => void } | null>(null);
 
-let previousOverflow = '';
 let restoreFocus: HTMLElement | null = null;
 const pointers = new Map<number, { x: number; y: number }>();
 let pinchStart = 0;
@@ -231,17 +230,16 @@ function zoomBy(factor: number) {
   setScaleAt(x, y, clampZoom(scale.value * factor));
 }
 
+useBodyScrollLock(true);
+
 onMounted(() => {
   index.value = stepViewerIndex(props.startIndex, props.slides.length, 0);
   restoreFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  previousOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
   window.addEventListener('keydown', onKey);
   nextTick(() => headerRef.value?.focusClose());
 });
 
 onBeforeUnmount(() => {
-  document.body.style.overflow = previousOverflow;
   window.removeEventListener('keydown', onKey);
   restoreFocus?.focus();
 });
@@ -320,6 +318,8 @@ watch(index, () => resetZoom());
 
 <style scoped>
 .watch-zoom {
+  touch-action: none;
+  overscroll-behavior: contain;
   position: fixed;
   inset: 0;
   z-index: 200000;

@@ -13,6 +13,7 @@ const { openProduct } = useProductModal();
 const { watchPrimaryImage } = useMediaUrl();
 
 const visible = ref(false);
+useBodyScrollLock(visible);
 const picked = ref<WatchPublicDto | null>(null);
 
 const imageUrl = computed(() => (picked.value ? watchPrimaryImage(picked.value) : null));
@@ -39,10 +40,7 @@ const editionLine = computed(() => {
 
 function close() {
   visible.value = false;
-  if (import.meta.client) {
-    sessionStorage.setItem(STORAGE_KEY, '1');
-    document.body.style.overflow = '';
-  }
+  if (import.meta.client) sessionStorage.setItem(STORAGE_KEY, '1');
 }
 
 function openWatch() {
@@ -68,15 +66,11 @@ onMounted(() => {
   if (!picked.value) return;
 
   visible.value = true;
-  document.body.style.overflow = 'hidden';
   window.addEventListener('keydown', onKeydown);
 });
 
 onUnmounted(() => {
-  if (import.meta.client) {
-    window.removeEventListener('keydown', onKeydown);
-    document.body.style.overflow = '';
-  }
+  if (import.meta.client) window.removeEventListener('keydown', onKeydown);
 });
 </script>
 
@@ -133,6 +127,8 @@ onUnmounted(() => {
 
 <style scoped>
 .limited-promo {
+  touch-action: none;
+  overscroll-behavior: none;
   position: fixed;
   inset: 0;
   z-index: 10050;

@@ -8,6 +8,7 @@ const props = defineProps<{
 const STORAGE_KEY = 'luxtimee-landing-ads-v1';
 
 const visible = ref(false);
+useBodyScrollLock(visible);
 const currentIndex = ref(0);
 
 const activeAds = computed(() => props.ads.filter((ad) => ad.enabled && (ad.title || ad.imageUrl)));
@@ -128,6 +129,8 @@ onUnmounted(() => {
 
 <style scoped>
 .landing-ads-overlay {
+  touch-action: none;
+  overscroll-behavior: none;
   position: fixed;
   inset: 0;
   z-index: 100001;
