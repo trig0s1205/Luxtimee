@@ -595,6 +595,21 @@ async function finishBulkDelete() {
   bulkDelete.clearFinished();
 }
 
+const bulkMenu = ref<HTMLDetailsElement | null>(null);
+
+function closeBulkMenuOnOutside(event: MouseEvent) {
+  const menu = bulkMenu.value;
+  if (!menu?.open) return;
+  if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeBulkMenuOnOutside);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeBulkMenuOnOutside);
+});
+
 </script>
 
 <template>
@@ -605,29 +620,24 @@ async function finishBulkDelete() {
         title="Inventario"
       />
       <div class="admin-inventory-actions">
-        <div class="admin-type-pills">
-          <button type="button" class="admin-type-pill" :class="{ active: !query.productTypeId }" @click="query.productTypeId = ''">Todos</button>
-          <button
-            v-for="type in productTypes"
-            :key="type.id"
-            type="button"
-            class="admin-type-pill"
-            :class="{ active: query.productTypeId === type.id }"
-            @click="query.productTypeId = type.id"
-          >
-            {{ type.name }}
-          </button>
-        </div>
-        <div class="admin-inventory-create">
-          <UiLuxButton @click="openCreate">+ AGREGAR PRODUCTO</UiLuxButton>
-          <details class="admin-bulk-menu">
-            <summary>CARGA MASIVA</summary>
-            <div class="admin-bulk-menu__panel">
-              <AdminBulkDraft />
-              <AdminImportPhotosByKey />
-            </div>
-          </details>
-        </div>
+        <details ref="bulkMenu" class="admin-bulk-menu">
+          <summary>
+            <svg class="admin-bulk-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M12 3 3 8l9 5 9-5-9-5z" />
+              <path d="M3 12l9 5 9-5" />
+              <path d="M3 16l9 5 9-5" />
+            </svg>
+            CARGA MASIVA
+            <svg class="admin-bulk-menu__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </summary>
+          <div class="admin-bulk-menu__panel">
+            <AdminBulkDraft />
+            <AdminImportPhotosByKey />
+          </div>
+        </details>
+        <UiLuxButton @click="openCreate">+ AGREGAR PRODUCTO</UiLuxButton>
       </div>
     </div>
 
@@ -636,21 +646,33 @@ async function finishBulkDelete() {
     <p class="admin-inventory-hint">Si el inventario no carga o no se muestra, pulsa Actualizar.</p>
 
     <div class="admin-inventory-toolbar">
+      <div class="admin-type-pills">
+        <button type="button" class="admin-type-pill" :class="{ active: !query.productTypeId }" @click="query.productTypeId = ''">Todos</button>
+        <button
+          v-for="type in productTypes"
+          :key="type.id"
+          type="button"
+          class="admin-type-pill"
+          :class="{ active: query.productTypeId === type.id }"
+          @click="query.productTypeId = type.id"
+        >
+          {{ type.name }}
+        </button>
+      </div>
       <button type="button" class="admin-pagination-btn" @click="selectionMode ? exitSelection() : (selectionMode = true)">
         {{ selectionMode ? 'Cerrar selección' : 'Selección' }}
       </button>
       <UiAdminRefreshButton :loading="inventoryRefreshing" @click="reloadInventory()" />
-      <div class="admin-inventory-search">
-        <UiLuxInput v-model="searchInput" placeholder="Buscar por SKU, marca o modelo..." @input="onSearchInput" />
-        <p v-if="listPending && watches.length" class="admin-search-pending" role="status">Buscando...</p>
-        <p v-if="inventorySearchMiss" class="admin-search-empty" role="status">{{ inventorySearchMiss }}</p>
-      </div>
-
       <select v-model="query.brand" class="admin-filter-select">
         <option value="">Todas las marcas</option>
         <option v-for="brand in brands" :key="brand.id" :value="brand.slug">{{ brand.name }}</option>
       </select>
+      <div class="admin-inventory-search">
+        <UiLuxInput v-model="searchInput" placeholder="Buscar por SKU, marca o modelo..." @input="onSearchInput" />
+      </div>
     </div>
+    <p v-if="listPending && watches.length" class="admin-search-pending" role="status">Buscando...</p>
+    <p v-if="inventorySearchMiss" class="admin-search-empty" role="status">{{ inventorySearchMiss }}</p>
 
     <div v-if="selectionMode" class="admin-selection-bar">
       <button type="button" class="admin-pagination-btn" :disabled="selectingAll || !total" @click="selectAllFiltered">
@@ -760,7 +782,7 @@ async function finishBulkDelete() {
 .admin-inventory-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
   margin-bottom: 24px;
   flex-wrap: wrap;
@@ -768,27 +790,63 @@ async function finishBulkDelete() {
 
 .admin-inventory-actions {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
   max-width: 100%;
 }
 
-.admin-inventory-create {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+.admin-inventory-actions > button {
+  height: 42px;
+  width: auto;
+  padding: 0 18px;
+}
+
+.admin-bulk-menu {
+  position: relative;
+}
+
+.admin-bulk-menu summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(200, 169, 110, 0.35);
+  background: transparent;
+  color: var(--lux-white);
+  font-family: var(--lux-font-body);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.admin-inventory-create .admin-bulk-draft {
-  width: 100%;
-  margin-bottom: 0;
+.admin-bulk-menu summary::-webkit-details-marker {
+  display: none;
 }
 
-.admin-inventory-create > button,
-.admin-inventory-create .admin-bulk-draft > button {
-  width: 100%;
+.admin-bulk-menu__icon,
+.admin-bulk-menu__chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.admin-bulk-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  min-width: 240px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  background: var(--lux-black-2);
+  border: 1px solid rgba(200, 169, 110, 0.25);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
 }
 
 .admin-selection-bar {
@@ -858,11 +916,50 @@ async function finishBulkDelete() {
 }
 
 .admin-inventory-toolbar {
-  display: grid;
-  grid-template-columns: auto minmax(240px, 1fr) minmax(180px, 240px);
-  gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
   margin-bottom: 20px;
-  align-items: start;
+}
+
+.admin-type-pills {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid rgba(200, 169, 110, 0.28);
+  gap: 2px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.admin-type-pill {
+  border: 0;
+  background: transparent;
+  height: 32px;
+  padding: 0 12px;
+  color: var(--lux-white);
+  font-family: var(--lux-font-body);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-type-pill:hover:not(.active) {
+  background: rgba(200, 169, 110, 0.1);
+}
+
+.admin-type-pill.active {
+  background: #111;
+  color: #fff;
+}
+
+.admin-inventory-toolbar .admin-pagination-btn,
+.admin-inventory-toolbar .admin-refresh-btn {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .admin-search-pending {
@@ -873,19 +970,33 @@ async function finishBulkDelete() {
 }
 
 .admin-inventory-search {
-  min-width: 0;
+  flex: 1 1 240px;
+  min-width: 200px;
 }
 
-@media (max-width: 820px) {
+.admin-inventory-search .lux-input {
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+}
+
+@media (max-width: 1024px) {
   .admin-inventory-toolbar {
-    grid-template-columns: 1fr;
+    flex-wrap: wrap;
   }
 }
 
 .admin-filter-select {
   background: transparent;
   border: var(--border-hairline);
-  padding: 12px 14px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  width: 180px;
+  min-width: 165px;
+  max-width: 200px;
+  flex-shrink: 0;
   font-family: var(--lux-font-body);
   font-size: 13px;
   color: var(--lux-white);
@@ -970,13 +1081,23 @@ async function finishBulkDelete() {
 @media (max-width: 768px) {
   .admin-inventory-header,
   .admin-inventory-actions,
-  .admin-inventory-create,
   .admin-inventory-pagination {
     width: 100%;
   }
 
   .admin-inventory-toolbar {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .admin-type-pills,
+  .admin-inventory-toolbar .admin-pagination-btn,
+  .admin-inventory-toolbar .admin-refresh-btn,
+  .admin-inventory-toolbar .admin-filter-select,
+  .admin-inventory-search {
+    width: 100%;
+    max-width: none;
   }
 
   .admin-inventory-pagination {
@@ -996,39 +1117,6 @@ async function finishBulkDelete() {
     padding: 8px;
     align-items: flex-end;
   }
-}
-
-.admin-type-pills,
-.admin-inventory-create {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-}
-.admin-type-pill {
-  border: 1px solid rgba(200, 169, 110, 0.35);
-  background: transparent;
-  min-height: 36px;
-  padding: 0 0.75rem;
-  cursor: pointer;
-}
-.admin-type-pill.active {
-  background: #111;
-  color: #fff;
-}
-.admin-bulk-menu summary {
-  list-style: none;
-  cursor: pointer;
-  border: 1px solid rgba(200, 169, 110, 0.35);
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.8rem;
-}
-.admin-bulk-menu__panel {
-  display: grid;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
 }
 </style>
 
