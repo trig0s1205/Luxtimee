@@ -23,7 +23,8 @@ const catalogStore = useAdminCatalogStore();
 const { saveWatchEdit } = useAdminWatchEditSubmit();
 
 const PAGE_SIZE = 10;
-const activeTab = ref<'general' | 'cost'>('general');
+const route = useRoute();
+const activeTab = ref<'general' | 'cost'>(route.query.section === 'cost' ? 'cost' : 'general');
 const page = ref(1);
 const costDrafts = reactive<Record<string, string>>({});
 const savingCostId = ref<string | null>(null);

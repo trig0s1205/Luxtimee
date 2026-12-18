@@ -233,6 +233,10 @@ export class WatchesService {
 
     const brand = await this.watchesRepository.findBrandById(brandId!);
     if (!brand) throw new NotFoundException('Marca no encontrada');
+    const productType = await this.watchesRepository.findProductType(dto.productTypeId);
+    const movementType = productType?.isWatch === false
+      ? null
+      : (dto.movementType ?? 'Automático');
     const reference = this.normalizeReference(dto.reference);
 
     const slugBase = slugify(`${model}-${Date.now()}`);
@@ -247,19 +251,20 @@ export class WatchesService {
       categoryId: dto.categoryId,
       gender: dto.gender,
       description: dto.description,
-      movementType: dto.movementType ?? 'Automático',
+      movementType,
       mechanismId: dto.mechanismId,
       images: dto.images ?? [],
     });
     const data: Prisma.WatchCreateInput = {
       sku: 'PENDING',
       brand: { connect: { id: brandId! } },
+      ...(productType ? { productType: { connect: { id: productType.id } } } : {}),
       model: model!,
       reference,
       slug: uniqueSlug,
       gender: dto.gender,
       warrantyMonths: dto.warrantyMonths ?? 1,
-      movementType: dto.movementType ?? 'Automático',
+      movementType,
       movementCaliber: dto.movementCaliber,
       caseDiameter: dto.caseDiameter,
       caseMaterial: dto.caseMaterial,
@@ -357,7 +362,17 @@ export class WatchesService {
     if (dto.gender !== undefined) data.gender = dto.gender;
     if (dto.warrantyMonths !== undefined)
       data.warrantyMonths = dto.warrantyMonths;
-    if (dto.movementType) data.movementType = dto.movementType;
+    if (dto.productTypeId) {
+      const productType = await this.watchesRepository.findProductType(dto.productTypeId);
+      if (productType) {
+        data.productType = { connect: { id: productType.id } };
+        if (productType.isWatch === false) data.movementType = null;
+        else if (dto.movementType) data.movementType = dto.movementType;
+        else if (!existing.movementType) data.movementType = 'Automático';
+      }
+    } else if (dto.movementType) {
+      data.movementType = dto.movementType;
+    }
     if (dto.movementCaliber !== undefined)
       data.movementCaliber = dto.movementCaliber;
     if (dto.caseDiameter !== undefined) data.caseDiameter = dto.caseDiameter;

@@ -19,6 +19,11 @@ export interface PricedLineInput {
   productSku?: string;
   deliveryNote?: string | null;
   cost?: number | null;
+  productType?: {
+    packagingCostCop: number;
+    applyPackagingLocal: boolean;
+    applyPackagingWeb: boolean;
+  } | null;
 }
 
 export interface PricedLine extends PricedLineInput {

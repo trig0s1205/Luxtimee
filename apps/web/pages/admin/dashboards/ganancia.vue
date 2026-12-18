@@ -60,6 +60,7 @@ const kpis = computed(() => {
     { key: 'discount', label: 'Descuentos', value: formatCop(data.discounts ?? 0), subtitle: 'No reducen el costo' },
     { key: 'net', label: 'Ventas netas', value: formatCop(data.netSales ?? data.totalRevenue), subtitle: 'Facturado sin domicilios' },
     { key: 'cost', label: 'Costo de mercancía', value: formatCop(data.totalCost), subtitle: 'Solo líneas con costo' },
+    { key: 'packaging', label: 'Empaque y kit (caja, paño, pila)', value: formatCop(data.totalPackagingCost), subtitle: 'Ya está restado de la ganancia bruta y neta' },
     { key: 'grossProfit', label: 'Ganancia bruta', value: formatCop(data.totalGrossProfit), subtitle: data.marginPercent == null ? 'Sin margen' : `Margen ${data.marginPercent.toFixed(1)}%` },
     { key: 'expenses', label: 'Gastos del canal', value: formatCop(data.operatingExpenses ?? 0), subtitle: 'Sin categoría nómina' },
     { key: 'profit', label: 'Ganancia neta', value: formatCop(data.totalProfit), subtitle: 'Bruta − gastos del canal' },

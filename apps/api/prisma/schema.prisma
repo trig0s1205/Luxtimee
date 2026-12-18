@@ -162,6 +162,24 @@ model SavedShipping {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model ProductType {
+  id                   String    @id @default(cuid())
+  name                 String    @unique
+  slug                 String    @unique
+  isWatch              Boolean   @default(false)
+  packagingCostCop     Int       @default(0)
+  applyPackagingLocal  Boolean   @default(true)
+  applyPackagingWeb    Boolean   @default(true)
+  active               Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  deletedAt            DateTime?
+
+  watches Watch[]
+
+  @@index([active, deletedAt])
+}
+
 model Brand {
   id        String    @id @default(cuid())
   name      String    @unique
@@ -240,6 +258,7 @@ model Watch {
   id                  String       @id @default(cuid())
   sku                 String       @unique
   brandId             String
+  productTypeId       String?
   categoryId          String?
   mechanismId         String?
   model               String
@@ -247,7 +266,7 @@ model Watch {
   slug                String       @unique
   gender              String?
   warrantyMonths      Int          @default(12)
-  movementType        String
+  movementType        String?
   movementCaliber     String?
   caseDiameter        String?
   caseMaterial        String?
@@ -288,6 +307,7 @@ model Watch {
   updatedAt           DateTime     @updatedAt
 
   brand            Brand             @relation(fields: [brandId], references: [id])
+  productType      ProductType?      @relation(fields: [productTypeId], references: [id])
   category         Category?         @relation(fields: [categoryId], references: [id])
   mechanism        Mechanism?        @relation(fields: [mechanismId], references: [id])
   warrantyTemplate WarrantyTemplate? @relation(fields: [warrantyTemplateId], references: [id])
@@ -302,6 +322,7 @@ model Watch {
   warrantyReplacements WarrantyClaim[]
 
   @@index([brandId])
+  @@index([productTypeId])
   @@index([categoryId])
   @@index([mechanismId])
   @@index([isActive, stock])
@@ -419,6 +440,7 @@ model OrderItem {
   extrasSnapshot Json     @default("[]")
   packageId    String?
   packageName  String?
+  packagingCostSnapshot Int @default(0)
   createdAt    DateTime  @default(now())
 
   order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)

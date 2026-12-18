@@ -249,6 +249,7 @@ export class ReportsService {
     sheet.addRow(['Ventas netas', data.netSales ?? data.totalRevenue]);
     sheet.addRow(['Fondo de domicilios', data.totalShippingRevenue]);
     sheet.addRow(['Costo de mercancía', data.totalCost]);
+    sheet.addRow(['Empaque y kit (caja, paño, pila)', data.totalPackagingCost]);
     sheet.addRow(['Ganancia bruta', data.totalGrossProfit]);
     sheet.addRow(['Gastos del canal', data.operatingExpenses ?? 0]);
     sheet.addRow(['Ganancia neta después de gastos', data.totalProfit]);
@@ -275,6 +276,7 @@ export class ReportsService {
       'Comisión',
       'Ganancia neta',
       'Domicilios',
+      'Empaque y kit',
     ]);
     channelHeader.font = { bold: true };
     channelHeader.eachCell((cell) => {
@@ -297,6 +299,7 @@ export class ReportsService {
         totals.commission,
         totals.profit,
         totals.shippingRevenue,
+        totals.packagingCost,
       ]);
     }
     sheet.addRow([]);
@@ -526,6 +529,17 @@ export class ReportsService {
             lineBreak: false,
           },
         );
+      cy += 44;
+
+      this.drawSummaryBox(
+        doc,
+        PG_MARGIN,
+        cy,
+        CONTENT_W,
+        36,
+        'Empaque y kit (caja, paño, pila)',
+        this.fmt(data.totalPackagingCost),
+      );
       cy += 44;
 
       const channelLabel = (channel: string) =>

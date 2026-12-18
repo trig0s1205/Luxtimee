@@ -4,6 +4,7 @@ import {
   cashEventsForOrder,
   recognizeCollected,
 } from '../orders/order-payments.util';
+import { packagingCostForQuantity } from './packaging-cost';
 import { channelForSource } from './profit-channel.util';
 
 export type ProfitPeriod = 'day' | 'week' | 'month' | 'all';
@@ -63,6 +64,7 @@ type RawItem = {
   quantity: number;
   discountAmount?: number | null;
   unitCostSnapshot?: number | null;
+  packagingCostSnapshot?: number | null;
   productName?: string | null;
   productSku?: string | null;
   productImage?: string | null;
@@ -113,6 +115,7 @@ export type BuiltProfitLine = {
   discount: number;
   revenue: number;
   cost: number;
+  packagingCost: number;
   profit: number;
   costStatus: ProfitCostStatus;
   channel: 'LOCAL' | 'WEB';
@@ -199,7 +202,12 @@ export function linesFromOrder(
     }
     const fullCost = unit == null ? 0 : unit * Math.max(0, item.quantity);
     const cost = unit == null ? 0 : Math.round(fullCost * ratio);
-    const profit = unit == null ? 0 : revenue - cost;
+    const packagingCost = packagingCostForQuantity(
+      item.packagingCostSnapshot ?? 0,
+      item.quantity,
+      ratio,
+    );
+    const profit = (unit == null ? 0 : revenue - cost) - packagingCost;
     lines.push({
       orderId: order.id,
       readableId: order.readableId,
@@ -215,6 +223,7 @@ export function linesFromOrder(
       discount,
       revenue,
       cost,
+      packagingCost,
       profit,
       costStatus,
       channel,
@@ -225,4 +234,22 @@ export function linesFromOrder(
   });
 
   return { lines, shipping: recognized.shipping, paidAt };
+}
+
+export function applyPackagingToProfit(input: {
+  revenue: number;
+  productCost: number;
+  packagingCost: number;
+  commissionPercent: number;
+}) {
+  const grossProfit = input.revenue - input.productCost - input.packagingCost;
+  const commission = Math.round(grossProfit * (input.commissionPercent / 100));
+  const profit = grossProfit - commission;
+  return {
+    cost: input.productCost,
+    packagingCost: input.packagingCost,
+    grossProfit,
+    commission,
+    profit,
+  };
 }

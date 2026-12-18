@@ -25,6 +25,7 @@ import {
 } from '@luxtime/shared';
 import { resolvePublicWebOrigin } from '../common/utils/public-origin';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolvePackagingCostCop } from '../dashboards/packaging-cost';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SettingsService } from '../settings/settings.service';
 import { WhatsappService } from '../integrations/whatsapp.service';
@@ -296,7 +297,17 @@ export class PreOrdersService {
     const merged = mergePreOrderItems(items);
     const watches = await this.prisma.watch.findMany({
       where: { id: { in: merged.map((i) => i.watchId) }, isActive: true },
-      include: { brand: true, category: true },
+      include: {
+        brand: true,
+        category: true,
+        productType: {
+          select: {
+            packagingCostCop: true,
+            applyPackagingLocal: true,
+            applyPackagingWeb: true,
+          },
+        },
+      },
     });
     const byId = new Map(watches.map((watch) => [watch.id, watch]));
     return merged.map((item) => {
@@ -316,6 +327,7 @@ export class PreOrdersService {
         productRef: watch.slug,
         productImage: watch.frontImageUrl,
         cost: watch.cost && watch.cost > 0 ? watch.cost : null,
+        productType: watch.productType,
         deliveryNote: item.deliveryNote?.trim() || null,
         extras: (item.extras ?? []).filter((extra) => extra.quantity > 0),
       };
@@ -669,6 +681,7 @@ export class PreOrdersService {
               extrasSnapshot: line.extrasSnapshot,
               packageId: line.packageId,
               packageName: line.packageName,
+              packagingCostSnapshot: resolvePackagingCostCop(line.productType, source),
             })),
           },
         },
@@ -849,6 +862,10 @@ export class PreOrdersService {
             extrasSnapshot: line.extrasSnapshot,
             packageId: line.packageId,
             packageName: line.packageName,
+            packagingCostSnapshot: resolvePackagingCostCop(
+              line.productType,
+              existing.source,
+            ),
           })),
         },
       };

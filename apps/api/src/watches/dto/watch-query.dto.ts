@@ -10,6 +10,10 @@ export class WatchQueryDto {
 
   @IsOptional()
   @IsString()
+  productTypeId?: string;
+
+  @IsOptional()
+  @IsString()
   search?: string;
 
   /** `sellable`: catálogo publicado, ficha completa y stock > 0. Vacío = todos (inventario). */

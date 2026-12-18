@@ -21,7 +21,7 @@ function similarityScore(current: WatchPublicDto, candidate: WatchPublicDto): nu
     score += 8;
   }
   if (current.gender && candidate.gender && equalsInsensitive(current.gender, candidate.gender)) score += 10;
-  if (equalsInsensitive(current.movementType, candidate.movementType)) score += 6;
+  if (equalsInsensitive(current.movementType ?? undefined, candidate.movementType ?? undefined)) score += 6;
 
   const priceBase = Math.max(current.retailPrice, 1);
   const priceDiff = Math.abs(current.retailPrice - candidate.retailPrice) / priceBase;

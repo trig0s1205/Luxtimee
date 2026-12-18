@@ -127,7 +127,7 @@ function onAdd(e: Event) {
     <div class="products-info">
       <p class="products-tag">{{ watch.brand.name }}</p>
       <h3 class="products-name">{{ watch.model }}</h3>
-      <p class="products-ref">{{ watch.movementType }}</p>
+      <p v-if="watch.productType?.isWatch !== false && watch.movementType" class="products-ref">{{ watch.movementType }}</p>
       <div class="products-bottom">
         <p class="products-price">{{ formatCop(watch.retailPrice) }}</p>
         <span class="products-card__add-slot" aria-hidden="true" />

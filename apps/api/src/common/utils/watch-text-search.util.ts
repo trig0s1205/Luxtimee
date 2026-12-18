@@ -68,6 +68,7 @@ export async function findWatchIdsByTextSearch(
   input: {
     search?: string;
     brand?: string;
+    productTypeId?: string;
     status?: string;
     sellable?: boolean;
     skip: number;
@@ -82,11 +83,13 @@ export async function findWatchIdsByTextSearch(
   const compactPattern = `%${compact}%`;
   const brand = input.brand?.trim() || null;
   const status = input.status?.trim() || null;
+  const productTypeId = input.productTypeId?.trim() || null;
 
   const filters = Prisma.sql`
     w."deletedAt" IS NULL
     AND (${brand}::text IS NULL OR lower(b.slug) = lower(${brand}))
     AND (${status}::text IS NULL OR w.status::text = ${status})
+    AND (${productTypeId}::text IS NULL OR w."productTypeId" = ${productTypeId})
   `;
   const textFilter = hasSearch
     ? Prisma.sql`

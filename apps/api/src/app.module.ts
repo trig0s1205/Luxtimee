@@ -9,6 +9,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { BrandsModule } from './brands/brands.module';
+import { ProductTypesModule } from './product-types/product-types.module';
 import { CategoriesModule } from './categories/categories.module';
 import { MechanismsModule } from './mechanisms/mechanisms.module';
 import { WarrantiesModule } from './warranties/warranties.module';
@@ -63,6 +64,7 @@ const isProd = process.env.NODE_ENV === 'production';
     AuthModule,
     AuditModule,
     BrandsModule,
+    ProductTypesModule,
     CategoriesModule,
     MechanismsModule,
     WarrantiesModule,

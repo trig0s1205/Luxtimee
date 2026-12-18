@@ -30,6 +30,7 @@ function emptyTotals(): ProfitChannelTotalsDto {
     commission: 0,
     profit: 0,
     shippingRevenue: 0,
+    packagingCost: 0,
   };
 }
 
@@ -56,6 +57,7 @@ export function summarizeProfitByChannel(
   shippingItems: Array<
     Pick<ShippingBreakdownItem, 'channel' | 'shippingCost'>
   >,
+  packagingItems: Array<{ channel: ProfitChannel; packagingCost: number }> = [],
 ): ProfitByChannelDto {
   const web = emptyTotals();
   const local = emptyTotals();
@@ -69,8 +71,13 @@ export function summarizeProfitByChannel(
     bucket.shippingRevenue += ship.shippingCost;
   }
 
-  web.grossProfit = web.revenue - web.cost;
-  local.grossProfit = local.revenue - local.cost;
+  for (const pack of packagingItems) {
+    const bucket = pack.channel === 'LOCAL' ? local : web;
+    bucket.packagingCost += pack.packagingCost;
+  }
+
+  web.grossProfit = web.revenue - web.cost - web.packagingCost;
+  local.grossProfit = local.revenue - local.cost - local.packagingCost;
 
   const total: ProfitChannelTotalsDto = {
     revenue: web.revenue + local.revenue,
@@ -79,6 +86,7 @@ export function summarizeProfitByChannel(
     commission: web.commission + local.commission,
     profit: web.profit + local.profit,
     shippingRevenue: web.shippingRevenue + local.shippingRevenue,
+    packagingCost: web.packagingCost + local.packagingCost,
   };
 
   return { web, local, total };

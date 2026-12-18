@@ -51,6 +51,7 @@ describe('profit-channel.util', () => {
       commission: 6_000,
       profit: 54_000,
       shippingRevenue: 8_000,
+      packagingCost: 0,
     });
     expect(summary.local).toEqual({
       revenue: 50_000,
@@ -59,6 +60,7 @@ describe('profit-channel.util', () => {
       commission: 0,
       profit: 30_000,
       shippingRevenue: 5_000,
+      packagingCost: 0,
     });
     expect(summary.total).toEqual({
       revenue: 150_000,
@@ -67,6 +69,7 @@ describe('profit-channel.util', () => {
       commission: 6_000,
       profit: 84_000,
       shippingRevenue: 13_000,
+      packagingCost: 0,
     });
   });
 });

@@ -141,7 +141,10 @@ function addToCart() {
         <div class="product-info-head">
           <p class="products-tag">{{ watch.brand.name }}</p>
           <h1 class="detail-title product-detail-title">{{ watch.model }}</h1>
-          <p class="detail-ref">{{ watch.movementType }} · Ref. {{ watch.reference || watch.slug }}</p>
+          <p class="detail-ref">
+            <template v-if="watch.productType?.isWatch !== false && watch.movementType">{{ watch.movementType }} · </template>
+            Ref. {{ watch.reference || watch.slug }}
+          </p>
           <p class="detail-price product-detail-price">{{ formatCop(watch.retailPrice) }}</p>
           <p
             v-if="watch.stock > 0"
@@ -167,7 +170,7 @@ function addToCart() {
           </button>
         </div>
 
-        <CatalogWatchTechSheet :watch="watch" inline compact />
+        <CatalogWatchTechSheet v-if="watch.productType?.isWatch !== false" :watch="watch" inline compact />
       </div>
     </div>
 

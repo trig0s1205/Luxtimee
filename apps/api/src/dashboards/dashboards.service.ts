@@ -164,7 +164,8 @@ export class DashboardsService {
     const totalRevenue = lines.reduce((sum, line) => sum + line.revenue, 0);
     const totalCost = known.reduce((sum, line) => sum + line.cost, 0);
     const knownRevenue = known.reduce((sum, line) => sum + line.revenue, 0);
-    const totalGrossProfit = knownRevenue - totalCost;
+    const totalPackagingCost = lines.reduce((sum, line) => sum + line.packagingCost, 0);
+    const totalGrossProfit = knownRevenue - totalCost - totalPackagingCost;
     const expenseRows = expenses.filter((expense) =>
       this.expenseMatchesChannel(expense.origin, channel),
     );
@@ -218,7 +219,7 @@ export class DashboardsService {
       gross: line.gross,
       discount: line.discount,
       cost: line.costStatus === 'MISSING' ? 0 : line.cost,
-      profit: line.costStatus === 'MISSING' ? 0 : line.profit,
+      profit: (line.costStatus === 'MISSING' ? 0 : line.profit) - (line.costStatus === 'MISSING' ? line.packagingCost : 0),
       commissionPercent: 0,
       commission: 0,
       channel: line.channel,
@@ -228,7 +229,11 @@ export class DashboardsService {
       watchId: line.watchId,
     }));
 
-    const byChannel = summarizeProfitByChannel(items, shippingItems);
+    const byChannel = summarizeProfitByChannel(
+      items,
+      shippingItems,
+      lines.map((line) => ({ channel: line.channel, packagingCost: line.packagingCost })),
+    );
     this.applyChannelExpenses(byChannel, expenses);
 
     return {
@@ -247,6 +252,7 @@ export class DashboardsService {
       commissionPercent,
       totalInventoryInvestment,
       totalShippingRevenue,
+      totalPackagingCost,
       grossSales,
       discounts,
       netSales: totalRevenue,

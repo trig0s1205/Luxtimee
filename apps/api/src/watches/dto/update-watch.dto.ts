@@ -26,6 +26,10 @@ export class UpdateWatchDto {
 
   @IsOptional()
   @IsString()
+  productTypeId?: string;
+
+  @IsOptional()
+  @IsString()
   categoryId?: string;
 
   @IsOptional()

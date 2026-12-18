@@ -26,6 +26,11 @@ export class CatalogQueryDto {
   @IsOptional()
   @IsString()
   @Transform(trimOptional)
+  productTypeId?: string;
+
+  @IsOptional()
+  @IsString()
+  @Transform(trimOptional)
   movement?: string;
 
   @IsOptional()

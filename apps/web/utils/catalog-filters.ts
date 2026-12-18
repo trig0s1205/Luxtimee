@@ -48,6 +48,9 @@ export function sanitizeCatalogQuery(query: CatalogListQuery): Record<string, st
   const gender = normalizeGender(query.gender);
   if (gender) params.gender = gender;
 
+  const productTypeId = normalizeFilterValue(query.productTypeId);
+  if (productTypeId) params.productTypeId = productTypeId;
+
   const category = normalizeFilterValue(query.category);
   if (category) params.category = category;
 

@@ -18,6 +18,7 @@ import {
   Role,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { resolvePackagingCostCop } from '../dashboards/packaging-cost';
 import {
   cashClosingNoteValid,
   expectedDrawerCash,
@@ -237,6 +238,13 @@ export class PosService {
         primaryImageUrl: true,
         images: true,
         brand: { select: { name: true } },
+        productType: {
+          select: {
+            packagingCostCop: true,
+            applyPackagingLocal: true,
+            applyPackagingWeb: true,
+          },
+        },
       },
     });
     mark('watches');
@@ -328,6 +336,10 @@ export class PosService {
         unitPrice: line.unitPrice,
         discountAmount: line.lineDiscount,
         unitCostSnapshot: watch.cost && watch.cost > 0 ? watch.cost : null,
+        packagingCostSnapshot: resolvePackagingCostCop(
+          watch.productType,
+          OrderSource.LOCAL,
+        ),
         priceType: PriceType.RETAIL,
       };
     });
