@@ -9,6 +9,7 @@ import { searchEmptyMessage } from '~/utils/search-empty';
 const AdminWatchFormLazy = defineAsyncComponent(() => import('~/components/admin/AdminWatchForm.vue'));
 
 type WatchFormPayload = {
+  productTypeId?: string;
   brandId: string;
   categoryId?: string;
   mechanismId?: string;
@@ -54,6 +55,7 @@ const loadPages = ref(1);
 const query = reactive({
   search: '',
   brand: '',
+  productTypeId: '',
 });
 
 const searchInput = ref('');
@@ -70,6 +72,7 @@ function onSearchInput() {
 const fetchQuery = computed(() => ({
   search: query.search || undefined,
   brand: query.brand || undefined,
+  productTypeId: query.productTypeId || undefined,
   page: 1,
   limit: PAGE_SIZE * loadPages.value,
 }));
@@ -105,6 +108,13 @@ const progressById = computed(() => {
   return map;
 });
 
+type ProductTypeRow = {
+  id: string;
+  name: string;
+  isWatch: boolean;
+  packagingCostCop: number;
+};
+const productTypes = ref<ProductTypeRow[]>([]);
 const brands = computed(() => catalogStore.brands);
 const categories = computed(() => catalogStore.categories);
 const mechanisms = computed(() => catalogStore.mechanisms);
@@ -186,6 +196,11 @@ async function loadCatalogMeta() {
 
 watch(staffReady, (ready) => {
   if (ready) {
+    void api.get<ProductTypeRow[]>('/product-types').then((rows) => {
+      productTypes.value = rows;
+    }).catch(() => {
+      productTypes.value = [];
+    });
     void loadCatalogMeta();
     void refreshInsights();
     void refreshCare();
@@ -303,6 +318,7 @@ async function handleSubmit(form: WatchFormPayload) {
       brandId: draftMode ? fallbackBrandId : form.brandId,
       categoryId: form.categoryId || undefined,
       mechanismId: form.mechanismId || undefined,
+      productTypeId: form.productTypeId || undefined,
       movementType: form.movementType || undefined,
       model: draftMode ? (form.model?.trim() || 'Pendiente de completar') : form.model,
       description: form.description,
@@ -538,16 +554,31 @@ async function finishBulkDelete() {
     <div class="admin-inventory-header">
       <UiSectionHeader
         label="Operaciones"
-        title="Inventario de relojes"
+        title="Inventario"
       />
       <div class="admin-inventory-actions">
-        <button type="button" class="admin-pagination-btn" @click="selectionMode ? exitSelection() : (selectionMode = true)">
-          {{ selectionMode ? 'Cerrar selección' : 'Selección' }}
-        </button>
+        <div class="admin-type-pills">
+          <button type="button" class="admin-type-pill" :class="{ active: !query.productTypeId }" @click="query.productTypeId = ''">Todos</button>
+          <button
+            v-for="type in productTypes"
+            :key="type.id"
+            type="button"
+            class="admin-type-pill"
+            :class="{ active: query.productTypeId === type.id }"
+            @click="query.productTypeId = type.id"
+          >
+            {{ type.name }}
+          </button>
+        </div>
         <div class="admin-inventory-create">
-          <UiLuxButton @click="openCreate">+ Nuevo Reloj</UiLuxButton>
-          <AdminBulkDraft />
-          <AdminImportPhotosByKey />
+          <UiLuxButton @click="openCreate">+ AGREGAR PRODUCTO</UiLuxButton>
+          <details class="admin-bulk-menu">
+            <summary>CARGA MASIVA</summary>
+            <div class="admin-bulk-menu__panel">
+              <AdminBulkDraft />
+              <AdminImportPhotosByKey />
+            </div>
+          </details>
         </div>
       </div>
     </div>
@@ -557,6 +588,9 @@ async function finishBulkDelete() {
     <p class="admin-inventory-hint">Si el inventario no carga o no se muestra, pulsa Actualizar.</p>
 
     <div class="admin-inventory-toolbar">
+      <button type="button" class="admin-pagination-btn" @click="selectionMode ? exitSelection() : (selectionMode = true)">
+        {{ selectionMode ? 'Cerrar selección' : 'Selección' }}
+      </button>
       <UiAdminRefreshButton :loading="inventoryRefreshing" @click="reloadInventory()" />
       <div class="admin-inventory-search">
         <UiLuxInput v-model="searchInput" placeholder="Buscar por SKU, marca o modelo..." @input="onSearchInput" />
@@ -635,6 +669,7 @@ async function finishBulkDelete() {
             :categories="categories ?? []"
             :mechanisms="mechanisms ?? []"
             :care-templates="careTemplates ?? []"
+            :product-types="productTypes"
             :saving="saving"
             :submit-error="submitError"
             @submit="handleSubmit"
@@ -884,6 +919,39 @@ async function finishBulkDelete() {
     padding: 8px;
     align-items: flex-end;
   }
+}
+
+.admin-type-pills,
+.admin-inventory-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.admin-type-pill {
+  border: 1px solid rgba(200, 169, 110, 0.35);
+  background: transparent;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  cursor: pointer;
+}
+.admin-type-pill.active {
+  background: #111;
+  color: #fff;
+}
+.admin-bulk-menu summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid rgba(200, 169, 110, 0.35);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.8rem;
+}
+.admin-bulk-menu__panel {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
 }
 </style>
 

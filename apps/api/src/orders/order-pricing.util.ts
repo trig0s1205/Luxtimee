@@ -18,6 +18,11 @@ export interface PricedLineInput {
   whatsappLabel?: string;
   productSku?: string;
   deliveryNote?: string | null;
+  productType?: {
+    packagingCostCop: number;
+    applyPackagingLocal: boolean;
+    applyPackagingWeb: boolean;
+  } | null;
 }
 
 export interface PricedLine extends PricedLineInput {

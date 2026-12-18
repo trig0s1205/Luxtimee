@@ -2,7 +2,7 @@
 import type { BrandDto, CategoryDto, MechanismDto } from '@luxtime/shared';
 import { extractApiErrorMessage } from '~/utils/api-error';
 
-useHead({ title: 'Catálogo — Marcas, clases y mecanismos — LUXTIMEE Admin' });
+useHead({ title: 'Catálogo: Tipos de producto, marcas y clases — LUXTIMEE Admin' });
 definePageMeta({ middleware: ['admin'], keepalive: true });
 
 const api = useApi();
@@ -10,10 +10,65 @@ const toast = useToast();
 const { confirm } = useConfirm();
 const catalogStore = useAdminCatalogStore();
 
-const activeTab = ref<'brands' | 'categories' | 'mechanisms'>('brands');
+const activeTab = ref<'types' | 'brands' | 'categories' | 'mechanisms'>('types');
 const brandName = ref('');
 const categoryName = ref('');
 const mechanismName = ref('');
+const typeName = ref('');
+const typeIsWatch = ref(false);
+const typePackaging = ref('0');
+const typeLocal = ref(true);
+const typeWeb = ref(true);
+const savingType = ref(false);
+type ProductTypeRow = {
+  id: string;
+  name: string;
+  isWatch: boolean;
+  packagingCostCop: number;
+  applyPackagingLocal: boolean;
+  applyPackagingWeb: boolean;
+};
+const productTypes = ref<ProductTypeRow[]>([]);
+
+async function loadTypes() {
+  productTypes.value = await api.get<ProductTypeRow[]>('/product-types').catch(() => []);
+}
+
+async function createType() {
+  const name = typeName.value.trim();
+  if (!name) return;
+  savingType.value = true;
+  try {
+    await api.post('/product-types', {
+      name,
+      isWatch: typeIsWatch.value,
+      packagingCostCop: Number(typePackaging.value) || 0,
+      applyPackagingLocal: typeLocal.value,
+      applyPackagingWeb: typeWeb.value,
+    });
+    typeName.value = '';
+    await loadTypes();
+    toast.success('Tipo creado');
+  } catch (err: unknown) {
+    toast.error(extractApiErrorMessage(err, 'No se pudo crear el tipo'));
+  } finally {
+    savingType.value = false;
+  }
+}
+
+async function removeType(type: ProductTypeRow) {
+  const ok = await confirm({ title: `¿Desactivar "${type.name}"?`, destructive: true, confirmLabel: 'Desactivar' });
+  if (!ok) return;
+  try {
+    await api.del(`/product-types/${type.id}`);
+    await loadTypes();
+    toast.success('Tipo desactivado');
+  } catch (err: unknown) {
+    toast.error(extractApiErrorMessage(err, 'No se pudo desactivar el tipo'));
+  }
+}
+
+onMounted(() => { void loadTypes(); });
 const savingBrand = ref(false);
 const savingCategory = ref(false);
 const savingMechanism = ref(false);
@@ -139,9 +194,17 @@ async function deleteMechanism(mechanism: MechanismDto) {
 
 <template>
   <div class="catalog-settings">
-    <UiSectionHeader label="Catálogo" title="Marcas, clases y mecanismos" />
+    <UiSectionHeader label="Catálogo" title="Catálogo: Tipos de producto, marcas y clases" />
 
     <div class="catalog-settings-tabs">
+      <button
+        type="button"
+        class="catalog-settings-tab"
+        :class="{ active: activeTab === 'types' }"
+        @click="activeTab = 'types'"
+      >
+        Tipos de producto
+      </button>
       <button
         type="button"
         class="catalog-settings-tab"
@@ -167,6 +230,31 @@ async function deleteMechanism(mechanism: MechanismDto) {
         Mecanismos
       </button>
     </div>
+
+    <section v-show="activeTab === 'types'" class="catalog-settings-panel">
+      <form class="catalog-settings-form" @submit.prevent="createType">
+        <UiLuxInput v-model="typeName" placeholder="Nuevo tipo (ej. Gorra)" />
+        <label><input v-model="typeIsWatch" type="checkbox"> Lleva campos de reloj</label>
+        <UiLuxInput v-model="typePackaging" type="number" placeholder="Costo empaque/kit COP" />
+        <label><input v-model="typeLocal" type="checkbox"> Aplica en local</label>
+        <label><input v-model="typeWeb" type="checkbox"> Aplica en web</label>
+        <UiLuxButton type="submit" :disabled="savingType">{{ savingType ? 'Guardando...' : 'Agregar tipo' }}</UiLuxButton>
+      </form>
+      <div class="admin-catalog-table-wrap">
+        <table class="admin-catalog-table">
+          <tbody>
+            <tr v-for="type in productTypes" :key="type.id">
+              <td>{{ type.name }}</td>
+              <td>{{ type.isWatch ? 'Reloj' : 'Otro' }}</td>
+              <td>{{ type.packagingCostCop }}</td>
+              <td>
+                <button type="button" class="admin-link-btn" @click="removeType(type)">Desactivar</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <section v-show="activeTab === 'brands'" class="catalog-settings-panel">
       <form class="catalog-settings-form" @submit.prevent="createBrand">

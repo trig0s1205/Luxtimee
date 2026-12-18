@@ -35,6 +35,7 @@ export interface ProfitChannelTotalsDto {
   commission: number;
   profit: number;
   shippingRevenue: number;
+  packagingCost: number;
 }
 
 export interface ProfitByChannelDto {
@@ -57,6 +58,7 @@ export interface ProfitDashboardDto {
   commissionPercent: number;
   totalInventoryInvestment: number;
   totalShippingRevenue: number;
+  totalPackagingCost: number;
   byChannel: ProfitByChannelDto;
   items: ProfitBreakdownItem[];
   shippingItems: ShippingBreakdownItem[];

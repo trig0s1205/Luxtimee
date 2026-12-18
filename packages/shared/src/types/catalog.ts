@@ -56,7 +56,16 @@ export interface WatchPublicDto {
   reference?: string | null;
   gender?: string | null;
   warrantyMonths: number;
-  movementType: string;
+  movementType: string | null;
+  productType?: {
+    id: string;
+    name: string;
+    slug: string;
+    isWatch: boolean;
+    packagingCostCop: number;
+    applyPackagingLocal: boolean;
+    applyPackagingWeb: boolean;
+  } | null;
   movementCaliber?: string | null;
   caseDiameter?: string | null;
   caseMaterial?: string | null;
@@ -103,6 +112,7 @@ export interface CatalogListQuery {
   available?: string;
   gender?: string;
   category?: string;
+  productTypeId?: string;
   sort?: 'newest' | 'oldest' | 'price_asc' | 'price_desc';
   minPrice?: number;
   maxPrice?: number;
@@ -130,6 +140,7 @@ export interface PaginatedResponse<T> {
 
 export interface CreateWatchDto {
   brandId: string;
+  productTypeId?: string;
   categoryId?: string;
   mechanismId?: string;
   model: string;

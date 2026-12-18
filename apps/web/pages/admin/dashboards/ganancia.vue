@@ -76,7 +76,7 @@ const kpis = computed(() => {
       key: 'profit',
       label: 'Ganancia neta',
       value: formatCop(data.totalProfit),
-      subtitle: `Ingresos − costos − comisión (${data.totalCommission ? formatCop(data.totalCommission) : '$0'})`,
+      subtitle: `Ingresos − costos − empaque − comisión (${data.totalCommission ? formatCop(data.totalCommission) : '$0'})`,
       highlight: 'white' as const,
       badge: null,
     },
@@ -102,6 +102,14 @@ const kpis = computed(() => {
       value: formatCop(data.totalOwnerProfit),
       subtitle: `${data.ownerProfitPercent}% de la ganancia neta · margen libre`,
       highlight: 'gold' as const,
+      badge: null,
+    },
+    {
+      key: 'packaging',
+      label: 'Empaque y kit (caja, paño, pila)',
+      value: formatCop(data.totalPackagingCost),
+      subtitle: 'Ya está restado de la ganancia bruta y neta',
+      highlight: 'white' as const,
       badge: null,
     },
     {
@@ -145,6 +153,7 @@ const channelRows = computed(() => {
     revenue: formatCop(row.totals.revenue),
     cost: formatCop(row.totals.cost),
     grossProfit: formatCop(row.totals.grossProfit),
+    packaging: formatCop(row.totals.packagingCost),
     commission: formatCop(row.totals.commission),
     profit: formatCop(row.totals.profit),
     shipping: formatCop(row.totals.shippingRevenue),
@@ -295,6 +304,7 @@ useSeoMeta({ title: 'Dashboard de Ganancia — LUXTIMEE Admin' });
             <th>Canal</th>
             <th>Ingreso</th>
             <th>Costo</th>
+            <th>Empaque y kit</th>
             <th>Ganancia bruta</th>
             <th>Comisión</th>
             <th>Ganancia neta</th>
@@ -303,15 +313,16 @@ useSeoMeta({ title: 'Dashboard de Ganancia — LUXTIMEE Admin' });
         </thead>
         <tbody>
           <tr v-if="pending && !channelRows.length">
-            <td colspan="7">Cargando...</td>
+            <td colspan="8">Cargando...</td>
           </tr>
           <tr v-else-if="!channelRows.length">
-            <td colspan="7">Sin datos por canal.</td>
+            <td colspan="8">Sin datos por canal.</td>
           </tr>
           <tr v-for="row in channelRows" :key="row.key">
             <td>{{ row.label }}</td>
             <td>{{ row.revenue }}</td>
             <td>{{ row.cost }}</td>
+            <td>{{ row.packaging }}</td>
             <td>{{ row.grossProfit }}</td>
             <td>{{ row.commission }}</td>
             <td class="profit-cell">{{ row.profit }}</td>

@@ -11,7 +11,15 @@ import {
 import { calcMarginPercent } from '~/utils/margin';
 import { validateWatchVideoFile } from '~/utils/video-validation';
 
+type ProductTypeOption = {
+  id: string;
+  name: string;
+  isWatch: boolean;
+  packagingCostCop: number;
+};
+
 type WatchFormPayload = {
+  productTypeId?: string;
   brandId: string;
   categoryId?: string;
   mechanismId?: string;
@@ -48,6 +56,7 @@ const props = defineProps<{
   categories: CategoryDto[];
   mechanisms: MechanismDto[];
   careTemplates: CareTemplateDto[];
+  productTypes?: ProductTypeOption[];
   saving: boolean;
   submitError?: string;
 }>();
@@ -58,6 +67,7 @@ const emit = defineEmits<{
 }>();
 
 const toast = useToast();
+const productTypes = computed(() => props.productTypes ?? []);
 
 const activeTab = ref(0);
 const tabs = ['GENERAL', 'PRECIOS E INVENTARIO', 'MULTIMEDIA'];
@@ -65,6 +75,7 @@ const tabs = ['GENERAL', 'PRECIOS E INVENTARIO', 'MULTIMEDIA'];
 const genderOptions = ['Hombre', 'Mujer', 'Unisex'];
 
 const form = reactive<WatchFormPayload>({
+  productTypeId: props.watch?.productType?.id ?? props.productTypes?.find((type) => type.isWatch)?.id ?? '',
   brandId: props.watch?.brand?.id ?? '',
   categoryId: props.watch?.category?.id ?? '',
   mechanismId: props.watch?.mechanism?.id ?? '',
@@ -346,6 +357,20 @@ async function onSubmit() {
 
 const skuPreview = computed(() => props.watch?.sku ?? 'Se generará automáticamente al guardar');
 
+const selectedType = computed(() =>
+  props.productTypes?.find((type) => type.id === form.productTypeId) ?? props.watch?.productType ?? null,
+);
+const isWatchType = computed(() => selectedType.value?.isWatch !== false);
+const formTitle = computed(() => {
+  if (isWatchType.value) return isEdit.value ? 'Editar reloj' : 'Nuevo reloj';
+  return isEdit.value ? 'Editar producto' : 'Nuevo producto';
+});
+const packagingNote = computed(() => {
+  const amount = selectedType.value?.packagingCostCop ?? 0;
+  if (!isWatchType.value || amount <= 0) return '';
+  return `Incluye costo de empaque/kit: $${amount.toLocaleString('es-CO')} por unidad`;
+});
+
 const selectedCareTemplate = computed(() =>
   props.careTemplates.find((t) => t.id === form.careTemplateId) ?? null,
 );
@@ -355,7 +380,7 @@ const selectedCareTemplate = computed(() =>
   <form class="admin-watch-form" @submit.prevent="onSubmit">
     <div class="admin-watch-form-header">
       <h2 class="admin-watch-form-title">
-        {{ isEdit ? 'Editar reloj' : 'Nuevo reloj' }}
+        {{ formTitle }}
       </h2>
       <p v-if="isEdit" class="admin-watch-form-subtitle">SKU: {{ skuPreview }}</p>
     </div>
@@ -388,6 +413,14 @@ const selectedCareTemplate = computed(() =>
       <!-- GENERAL -->
       <div v-show="activeTab === 0" class="admin-watch-tab-panel">
         <div class="admin-form-grid">
+          <div class="admin-form-field admin-form-field--full">
+            <label>Tipo de producto <span class="admin-form-required">*</span></label>
+            <select v-model="form.productTypeId" required>
+              <option value="" disabled>Seleccionar tipo</option>
+              <option v-for="type in productTypes" :key="type.id" :value="type.id">{{ type.name }}</option>
+            </select>
+            <p v-if="packagingNote" class="admin-form-hint">{{ packagingNote }}</p>
+          </div>
           <div class="admin-form-field">
             <label>Marca <span v-if="!imagesOnlyMode || isEdit" class="admin-form-required">*</span></label>
             <select v-model="form.brandId" :required="!imagesOnlyMode || isEdit">
@@ -404,7 +437,7 @@ const selectedCareTemplate = computed(() =>
             </select>
           </div>
 
-          <div class="admin-form-field">
+          <div v-if="isWatchType" class="admin-form-field">
             <label>Mecanismo</label>
             <select v-model="form.mechanismId">
               <option value="">Sin especificar</option>
@@ -417,7 +450,7 @@ const selectedCareTemplate = computed(() =>
             <UiLuxInput v-model="form.model" placeholder="Ej. Submariner Date" />
           </div>
 
-          <div class="admin-form-field">
+          <div v-if="isWatchType" class="admin-form-field">
             <label>Género</label>
             <select v-model="form.gender">
               <option value="" disabled>Seleccionar género</option>
@@ -425,12 +458,12 @@ const selectedCareTemplate = computed(() =>
             </select>
           </div>
 
-          <div class="admin-form-field">
+          <div v-if="isWatchType" class="admin-form-field">
             <label>Garantía (Meses)</label>
             <UiLuxInput v-model="form.warrantyMonths" type="number" placeholder="Ej. 1" />
           </div>
 
-          <div class="admin-form-field">
+          <div v-if="isWatchType" class="admin-form-field">
             <label>Cuidados</label>
             <select v-model="form.careTemplateId">
               <option value="">Seleccionar plantilla</option>
@@ -633,7 +666,7 @@ const selectedCareTemplate = computed(() =>
       <UiLuxButton type="submit" :disabled="isBusy">
         {{ saving
           ? 'Guardando...'
-          : (imagesOnlyMode && !isEdit ? 'Guardar borrador con imágenes' : (isEdit ? 'Guardar cambios' : 'Crear reloj')) }}
+          : (imagesOnlyMode && !isEdit ? 'Guardar borrador con imágenes' : (isEdit ? 'Guardar producto' : 'Guardar producto')) }}
       </UiLuxButton>
     </div>
   </form>

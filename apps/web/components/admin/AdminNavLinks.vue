@@ -13,6 +13,53 @@ const emit = defineEmits<{ navigate: [] }>();
 
 const prePedidosOpen = ref(false);
 const pedidosOpen = ref(false);
+const sectionOpen = reactive({
+  panel: true,
+  pos: false,
+  web: false,
+  catalog: false,
+  finance: false,
+});
+
+const SECTION_KEY = 'luxtime-admin-nav-sections';
+
+function sectionForPath(path: string) {
+  if (path.startsWith('/admin/dashboards')) return 'panel';
+  if (path.startsWith('/admin/pos') || path.startsWith('/admin/comprobantes') || path.startsWith('/admin/pedidos/local')) return 'pos';
+  if (
+    path.startsWith('/admin/pre-pedidos')
+    || path.startsWith('/admin/pedidos')
+    || path.startsWith('/admin/envios')
+    || path.startsWith('/admin/socios-mayoristas')
+    || path.startsWith('/admin/mayorista-ofertas')
+    || path.startsWith('/admin/garantias')
+  ) return 'web';
+  if (
+    path.startsWith('/admin/inventario')
+    || path.startsWith('/admin/catalog-settings')
+    || path.startsWith('/admin/pending-info')
+    || path.startsWith('/admin/importar-relojes')
+  ) return 'catalog';
+  return 'finance';
+}
+
+onMounted(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SECTION_KEY) || '{}') as Partial<typeof sectionOpen>;
+    Object.assign(sectionOpen, saved);
+  } catch {
+    /* estado por defecto */
+  }
+  sectionOpen[sectionForPath(route.path)] = true;
+});
+
+watch(sectionOpen, (value) => {
+  localStorage.setItem(SECTION_KEY, JSON.stringify(value));
+}, { deep: true });
+
+watch(() => route.path, (path) => {
+  sectionOpen[sectionForPath(path)] = true;
+});
 
 type AdminNavLink = { to: string; label: string; superOnly?: boolean };
 
@@ -35,9 +82,9 @@ const visibleDashboardLinks = computed(() =>
 
 const linksBeforePedidos: AdminNavLink[] = [
   { to: '/admin/inventario', label: 'Inventario' },
-  { to: '/admin/importar-relojes', label: 'Importar relojes' },
-  { to: '/admin/catalog-settings', label: 'Marcas y clases' },
-  { to: '/admin/pending-info', label: 'Pendientes de info' },
+  { to: '/admin/importar-relojes', label: 'Importar productos' },
+  { to: '/admin/catalog-settings', label: 'Tipos, marcas y clases' },
+  { to: '/admin/pending-info?section=cost', label: 'Precios y costos pendientes' },
 ];
 
 const prePedidosLinks = [
@@ -57,7 +104,6 @@ const pedidosLinks = [
   { to: '/admin/pedidos/detal', label: 'Al detal' },
   { to: '/admin/pedidos/mayor', label: 'Al mayor' },
   { to: '/admin/pedidos/especiales', label: 'Ventas especiales' },
-  { to: '/admin/pedidos/local', label: 'En el local' },
 ];
 
 function isActive(path: string) {
@@ -106,7 +152,8 @@ function onNavigate() {
 
     <template v-else>
       <div class="admin-nav-section">
-        <p class="admin-nav-section-label">Panel</p>
+        <button type="button" class="admin-nav-section-label" @click="sectionOpen.panel = !sectionOpen.panel">Panel</button>
+        <div v-show="sectionOpen.panel">
         <NuxtLink
           v-for="link in visibleDashboardLinks"
           :key="link.to"
@@ -121,10 +168,12 @@ function onNavigate() {
           </svg>
           {{ link.label }}
         </NuxtLink>
+        </div>
       </div>
 
       <div class="admin-nav-section">
-        <p class="admin-nav-section-label">Local</p>
+        <button type="button" class="admin-nav-section-label" @click="sectionOpen.pos = !sectionOpen.pos">Tienda física (POS)</button>
+        <div v-show="sectionOpen.pos">
         <NuxtLink
           v-for="link in localLinks"
           :key="`staff-${link.to}`"
@@ -139,24 +188,13 @@ function onNavigate() {
           </svg>
           {{ link.label }}
         </NuxtLink>
+        <NuxtLink to="/admin/pedidos/local" prefetch class="admin-nav-link" :class="{ active: isActive('/admin/pedidos/local') }" @click="onNavigate">Pedidos en el local</NuxtLink>
+        </div>
       </div>
 
       <div class="admin-nav-section">
-        <NuxtLink
-          v-for="link in visibleLinks(linksBeforePedidos)"
-          :key="`${link.to}-${link.label}`"
-          :to="link.to"
-          prefetch
-          class="admin-nav-link"
-          :class="{ active: isActive(link.to) }"
-          @click="onNavigate"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="1" />
-          </svg>
-          {{ link.label }}
-        </NuxtLink>
-
+        <button type="button" class="admin-nav-section-label" @click="sectionOpen.web = !sectionOpen.web">Tienda Web</button>
+        <div v-show="sectionOpen.web">
         <div class="admin-nav-dropdown" :class="{ 'is-open': prePedidosOpen }">
           <button
             type="button"
@@ -220,7 +258,40 @@ function onNavigate() {
             </NuxtLink>
           </div>
         </div>
+        <NuxtLink
+          v-for="link in visibleLinks(linksAfterPedidos)"
+          :key="`${link.to}-${link.label}`"
+          :to="link.to"
+          prefetch
+          class="admin-nav-link"
+          :class="{ active: isActive(link.to) }"
+          @click="onNavigate"
+        >
+          {{ link.label }}
+        </NuxtLink>
+        </div>
+      </div>
 
+      <div class="admin-nav-section">
+        <button type="button" class="admin-nav-section-label" @click="sectionOpen.catalog = !sectionOpen.catalog">Catálogo e Inventario</button>
+        <div v-show="sectionOpen.catalog">
+        <NuxtLink
+          v-for="link in visibleLinks(linksBeforePedidos)"
+          :key="`${link.to}-${link.label}`"
+          :to="link.to"
+          prefetch
+          class="admin-nav-link"
+          :class="{ active: isActive(link.to) }"
+          @click="onNavigate"
+        >
+          {{ link.label }}
+        </NuxtLink>
+        </div>
+      </div>
+
+      <div class="admin-nav-section">
+        <button type="button" class="admin-nav-section-label" @click="sectionOpen.finance = !sectionOpen.finance">Finanzas y Operación</button>
+        <div v-show="sectionOpen.finance">
         <NuxtLink
           to="/admin/gastos"
           prefetch
@@ -232,7 +303,7 @@ function onNavigate() {
             <path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3z" />
             <path d="M9 8h6M9 12h6M9 16h4" />
           </svg>
-          Gastos
+          Gastos (Local / Web)
         </NuxtLink>
 
         <NuxtLink
@@ -248,20 +319,14 @@ function onNavigate() {
           </svg>
           Ventas
         </NuxtLink>
-
         <NuxtLink
-          v-for="link in visibleLinks(linksAfterPedidos)"
-          :key="`${link.to}-${link.label}`"
-          :to="link.to"
+          v-if="auth.isSuperAdmin"
+          to="/admin/ventas"
           prefetch
           class="admin-nav-link"
-          :class="{ active: isActive(link.to) }"
           @click="onNavigate"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="1" />
-          </svg>
-          {{ link.label }}
+          Todas las ventas
         </NuxtLink>
 
         <NuxtLink
@@ -308,6 +373,7 @@ function onNavigate() {
             :aria-label="`${mediaQueue.pendingCount} procesos activos`"
           >{{ mediaQueue.pendingCount }}</span>
         </NuxtLink>
+        </div>
       </div>
     </template>
   </nav>

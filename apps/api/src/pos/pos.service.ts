@@ -16,6 +16,7 @@ import {
   Role,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { resolvePackagingCostCop } from '../dashboards/packaging-cost';
 import type {
   PosCashClosingDto,
   PosCashClosingPreviewDto,
@@ -193,6 +194,13 @@ export class PosService {
         primaryImageUrl: true,
         images: true,
         brand: { select: { name: true } },
+        productType: {
+          select: {
+            packagingCostCop: true,
+            applyPackagingLocal: true,
+            applyPackagingWeb: true,
+          },
+        },
       },
     });
     if (watches.length !== lines.length) {
@@ -215,6 +223,7 @@ export class PosService {
         quantity: line.quantity,
         unitPrice,
         priceType: PriceType.RETAIL,
+        packagingCostSnapshot: resolvePackagingCostCop(watch.productType, OrderSource.LOCAL),
       };
     });
     const total = subtotal;

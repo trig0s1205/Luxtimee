@@ -13,6 +13,7 @@ import { DRAFT_WATCH_MODEL } from './utils/watch-pending.util';
 
 const watchInclude = {
   brand: true,
+  productType: true,
   category: true,
   mechanism: true,
   warrantyTemplate: true,
@@ -46,6 +47,7 @@ export class WatchesRepository {
       const { ids, total } = await findWatchIdsByTextSearch(this.prisma, {
         search,
         brand: query.brand,
+        productTypeId: query.productTypeId,
         status: query.status,
         sellable,
         skip: (page - 1) * limit,
@@ -66,6 +68,9 @@ export class WatchesRepository {
     if (query.brand) {
       where.brand = { slug: { equals: query.brand, mode: 'insensitive' } };
     }
+    if (query.productTypeId) {
+      where.productTypeId = query.productTypeId;
+    }
 
     if (query.status) {
       where.status = query.status;
@@ -83,6 +88,19 @@ export class WatchesRepository {
     ]);
 
     return { data, total, page, limit };
+  }
+
+  async findProductType(id?: string) {
+    if (id) {
+      const row = await this.prisma.productType.findFirst({
+        where: { id, deletedAt: null, active: true },
+      });
+      if (!row) throw new BadRequestException('El tipo de producto no existe');
+      return row;
+    }
+    return this.prisma.productType.findFirst({
+      where: { slug: 'reloj', deletedAt: null },
+    });
   }
 
   async findById(id: string) {

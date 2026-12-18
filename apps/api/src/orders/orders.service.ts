@@ -17,6 +17,7 @@ import {
 } from '@prisma/client';
 import { depositForUnits, formatCopAmount } from '@luxtime/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolvePackagingCostCop } from '../dashboards/packaging-cost';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CertificatesService } from '../certificates/certificates.service';
 import { ReceiptsService } from '../receipts/receipts.service';
@@ -446,7 +447,16 @@ export class OrdersService {
     });
     const watch = await this.prisma.watch.findFirst({
       where: { id: dto.watchId, deletedAt: null },
-      include: { brand: { select: { name: true } } },
+      include: {
+        brand: { select: { name: true } },
+        productType: {
+          select: {
+            packagingCostCop: true,
+            applyPackagingLocal: true,
+            applyPackagingWeb: true,
+          },
+        },
+      },
     });
     if (!watch) {
       throw new BadRequestException('El reloj no existe');
@@ -517,6 +527,10 @@ export class OrdersService {
                 quantity: 1,
                 unitPrice: salePrice,
                 priceType: PriceType.RETAIL,
+                packagingCostSnapshot: resolvePackagingCostCop(
+                  watch.productType,
+                  OrderSource.WEB,
+                ),
               },
             ],
           },

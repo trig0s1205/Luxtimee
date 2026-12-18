@@ -25,6 +25,8 @@ import {
   commissionPercentForSource,
   summarizeProfitByChannel,
 } from './profit-channel.util';
+import { packagingCostForQuantity } from './packaging-cost';
+import { applyPackagingToProfit } from './profit-math';
 
 @Injectable()
 export class DashboardsService {
@@ -88,6 +90,7 @@ export class DashboardsService {
       0,
     );
 
+    const packagingItems: Array<{ channel: 'WEB' | 'LOCAL'; packagingCost: number }> = [];
     const items = orders.flatMap((order) => {
       const lineTotals = order.items.map(
         (item) => item.unitPrice * item.quantity,
@@ -124,10 +127,19 @@ export class DashboardsService {
         });
         const ratio = lineTotal > 0 ? revenue / lineTotal : 0;
         const cost = ratio >= 1 ? priced.cost : Math.round(priced.cost * ratio);
-        const grossProfit = revenue - cost;
-        const commission = Math.round(
-          grossProfit * (lineCommissionPercent / 100),
+        const packagingCost = packagingCostForQuantity(
+          item.packagingCostSnapshot ?? 0,
+          item.quantity,
+          ratio,
         );
+        const pricedNet = applyPackagingToProfit({
+          revenue,
+          productCost: cost,
+          packagingCost,
+          commissionPercent: lineCommissionPercent,
+        });
+        const channel = channelForSource(order.source);
+        packagingItems.push({ channel, packagingCost });
         return [
           {
             orderId: order.id,
@@ -139,10 +151,10 @@ export class DashboardsService {
             quantity: item.quantity,
             revenue,
             cost,
-            profit: grossProfit - commission,
+            profit: pricedNet.profit,
             commissionPercent: lineCommissionPercent,
-            commission,
-            channel: channelForSource(order.source),
+            commission: pricedNet.commission,
+            channel,
             paidAt: recognized.paidAt.toISOString(),
           },
         ];
@@ -151,7 +163,8 @@ export class DashboardsService {
 
     const totalRevenue = items.reduce((s, i) => s + i.revenue, 0);
     const totalCost = items.reduce((s, i) => s + i.cost, 0);
-    const totalGrossProfit = totalRevenue - totalCost;
+    const totalPackagingCost = packagingItems.reduce((s, i) => s + i.packagingCost, 0);
+    const totalGrossProfit = totalRevenue - totalCost - totalPackagingCost;
     const totalCommission = items.reduce((s, i) => s + i.commission, 0);
     const totalProfit = totalGrossProfit - totalCommission;
     const totalReinvestmentFund = Math.round(
@@ -210,7 +223,8 @@ export class DashboardsService {
       commissionPercent,
       totalInventoryInvestment,
       totalShippingRevenue,
-      byChannel: summarizeProfitByChannel(items, shippingItems),
+      totalPackagingCost,
+      byChannel: summarizeProfitByChannel(items, shippingItems, packagingItems),
       items,
       shippingItems,
     };

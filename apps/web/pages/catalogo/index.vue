@@ -22,6 +22,9 @@ const brand = ref(FILTER_NONE);
 const movement = ref(FILTER_NONE);
 const category = ref(FILTER_NONE);
 const gender = ref(FILTER_NONE);
+const productTypeId = ref(FILTER_NONE);
+type CatalogProductType = { id: string; name: string; _count?: { watches: number } };
+const productTypes = ref<CatalogProductType[]>([]);
 const minPrice = ref('');
 const maxPrice = ref('');
 const sort = ref<CatalogSort>('newest');
@@ -92,6 +95,7 @@ function buildCatalogParams() {
     movement: movement.value || undefined,
     category: category.value || undefined,
     gender: gender.value ? normalizeGender(gender.value) : undefined,
+    productTypeId: productTypeId.value || undefined,
     minPrice: minPrice.value !== '' && !Number.isNaN(Number(minPrice.value)) ? Number(minPrice.value) : undefined,
     maxPrice: maxPrice.value !== '' && !Number.isNaN(Number(maxPrice.value)) ? Number(maxPrice.value) : undefined,
     search: debouncedSearch.value.trim() || undefined,
@@ -225,7 +229,16 @@ function goMobilePage(next: number) {
   }
 }
 
-watch([brand, movement, category, gender, minPrice, maxPrice, sort], onFilterChange);
+watch([brand, movement, category, gender, productTypeId, minPrice, maxPrice, sort], onFilterChange);
+
+const stockedTypes = computed(() => productTypes.value.filter((type) => (type._count?.watches ?? 0) > 0));
+onMounted(() => {
+  void $fetch<CatalogProductType[]>(`${apiBase}/product-types`).then((rows) => {
+    productTypes.value = rows;
+  }).catch(() => {
+    productTypes.value = [];
+  });
+});
 
 watch(() => route.query, (query) => {
   const preset = resolveCatalogRouteQuery(query as Record<string, unknown>);
@@ -372,6 +385,12 @@ onUnmounted(() => {
             </svg>
           </div>
 
+          <div v-if="stockedTypes.length > 1" class="catalog-field" :class="{ 'is-active': !!productTypeId }">
+            <select v-model="productTypeId" class="catalog-select">
+              <option value="">Tipo</option>
+              <option v-for="type in stockedTypes" :key="type.id" :value="type.id">{{ type.name }}</option>
+            </select>
+          </div>
           <div class="catalog-field" :class="{ 'is-active': !!gender }">
             <select v-model="gender" class="catalog-select">
               <option value="" disabled hidden>{{ t('catalog.gender') }}</option>

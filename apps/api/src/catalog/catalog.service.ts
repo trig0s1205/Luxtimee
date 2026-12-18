@@ -90,31 +90,44 @@ export class CatalogService {
       deletedAt: null,
       stock: { gt: 0 },
       NOT: { model: DRAFT_WATCH_MODEL },
-      categoryId: { not: null },
-      gender: { not: null },
-      retailPrice: { gt: 0 },
-      wholesalePrice: { gt: 0 },
-      videoUrl: { not: null },
-      AND: [
-        { NOT: { gender: '' } },
-        { description: { not: null } },
-        { NOT: { description: '' } },
+      OR: [
         {
+          categoryId: { not: null },
+          gender: { not: null },
+          retailPrice: { gt: 0 },
+          wholesalePrice: { gt: 0 },
+          videoUrl: { not: null },
+          AND: [
+            { NOT: { gender: '' } },
+            { description: { not: null } },
+            { NOT: { description: '' } },
+            {
+              OR: [
+                { primaryImageUrl: { not: null } },
+                { frontImageUrl: { not: null } },
+              ],
+            },
+            {
+              OR: [
+                { secondaryImageUrl: { not: null } },
+                { backImageUrl: { not: null } },
+              ],
+            },
+            {
+              OR: [
+                { mechanismId: { not: null } },
+                { movementType: { not: '' } },
+              ],
+            },
+          ],
+        },
+        {
+          productType: { isWatch: false, deletedAt: null, active: true },
+          retailPrice: { gt: 0 },
           OR: [
             { primaryImageUrl: { not: null } },
             { frontImageUrl: { not: null } },
-          ],
-        },
-        {
-          OR: [
-            { secondaryImageUrl: { not: null } },
-            { backImageUrl: { not: null } },
-          ],
-        },
-        {
-          OR: [
-            { mechanismId: { not: null } },
-            { movementType: { not: '' } },
+            { images: { isEmpty: false } },
           ],
         },
       ],
@@ -125,6 +138,9 @@ export class CatalogService {
     query: CatalogQueryDto,
   ): Promise<Prisma.WatchWhereInput> {
     const where: Prisma.WatchWhereInput = this.publicCatalogWhere();
+
+    const productTypeId = this.clean(query.productTypeId);
+    if (productTypeId) where.productTypeId = productTypeId;
 
     const brand = this.clean(query.brand);
     if (brand) {
@@ -203,6 +219,7 @@ export class CatalogService {
         where,
         include: {
           brand: true,
+          productType: true,
           category: true,
           mechanism: true,
           warrantyTemplate: true,
@@ -250,6 +267,7 @@ export class CatalogService {
       },
       include: {
         brand: true,
+        productType: true,
         category: true,
         mechanism: true,
         warrantyTemplate: true,
@@ -379,6 +397,7 @@ export class CatalogService {
         where,
         include: {
           brand: true,
+          productType: true,
           category: true,
           warrantyTemplate: true,
           careTemplate: true,
