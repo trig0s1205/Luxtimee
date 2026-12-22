@@ -118,6 +118,15 @@ export class PosMySalesQueryDto {
   sellerId?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
+
+  @IsOptional()
+  @IsIn(['EFECTIVO', 'TRANSFERENCIA', 'DATAFONO_BOLD'])
+  method?: string;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Type(() => Number)

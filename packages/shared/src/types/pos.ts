@@ -64,6 +64,8 @@ export type PosMySaleDto = {
   discountReason?: string | null;
   sellerId?: string | null;
   methods: string[];
+  unitCount?: number;
+  paymentAmounts?: Array<{ method: string; amount: number }>;
   receiptId: string | null;
   receiptNumber: string | null;
   receiptVoided: boolean;

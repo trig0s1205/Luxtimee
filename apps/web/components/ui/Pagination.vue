@@ -52,7 +52,8 @@ function go(next: number) {
       :disabled="disabled || page <= 1"
       @click="go(page - 1)"
     >
-      {{ t('catalog.pagePrev') }}
+      <span aria-hidden="true">‹</span>
+      <span class="sr-only">{{ t('catalog.pagePrev') }}</span>
     </button>
     <template v-for="(entry, index) in entries" :key="`${entry}-${index}`">
       <span v-if="entry === '…'" class="lux-pagination__ellipsis" aria-hidden="true">…</span>
@@ -74,7 +75,8 @@ function go(next: number) {
       :disabled="disabled || page >= totalPages"
       @click="go(page + 1)"
     >
-      {{ t('catalog.pageNext') }}
+      <span aria-hidden="true">›</span>
+      <span class="sr-only">{{ t('catalog.pageNext') }}</span>
     </button>
   </nav>
 </template>
@@ -92,30 +94,29 @@ function go(next: number) {
 }
 
 .lux-pagination__btn {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid rgba(200, 169, 110, 0.35);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--gold, #c8a96e);
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e8e0d5;
+  border-radius: 10px;
+  background: #fff;
+  color: #5c4318;
   font-family: var(--font-body);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
 }
 
 .lux-pagination__btn--num {
-  min-width: 44px;
+  min-width: 40px;
   padding: 0 10px;
-  letter-spacing: 0.04em;
-  text-transform: none;
 }
 
 .lux-pagination__btn.is-current {
-  background: linear-gradient(135deg, rgba(226, 201, 138, 0.95), rgba(154, 122, 69, 0.95));
-  border-color: transparent;
-  color: var(--black, #141414);
+  background: #5c4318;
+  border-color: #5c4318;
+  color: #fff;
   font-weight: 700;
 }
 
@@ -132,8 +133,19 @@ function go(next: number) {
 .lux-pagination__ellipsis {
   min-width: 1.25rem;
   text-align: center;
-  color: var(--white-dim, rgba(255, 255, 255, 0.55));
-  letter-spacing: 0.08em;
+  color: #8a7a62;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 768px) {
@@ -143,9 +155,8 @@ function go(next: number) {
   }
 
   .lux-pagination__btn {
-    padding: 0 12px;
-    font-size: 10px;
-    letter-spacing: 0.08em;
+    padding: 0 10px;
+    font-size: 13px;
   }
 }
 </style>

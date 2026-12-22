@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PosCatalogFacetsDto, PosCatalogPageDto, PosCatalogWatchDto } from '@luxtime/shared';
 import { extractApiErrorMessage } from '~/utils/api-error';
-import { catalogPageList, hasActiveCatalogFilters, safeCatalogItems } from '~/utils/pos-catalog';
+import { hasActiveCatalogFilters, safeCatalogItems } from '~/utils/pos-catalog';
 
 const props = defineProps<{
   cartQtyById: Record<string, number>;
@@ -14,7 +14,8 @@ const emit = defineEmits<{
   refreshed: [items: PosCatalogWatchDto[]];
 }>();
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 12;
+const catalogRoot = ref<HTMLElement | null>(null);
 
 const api = useApi();
 const toast = useToast();
@@ -36,7 +37,6 @@ let abort: AbortController | null = null;
 let catalogGeneration = 0;
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
-const pageButtons = computed(() => catalogPageList(page.value, totalPages.value));
 const rangeStart = computed(() => (total.value ? (page.value - 1) * PAGE_SIZE + 1 : 0));
 const rangeEnd = computed(() => Math.min(total.value, page.value * PAGE_SIZE));
 const searchActive = computed(() =>
@@ -106,6 +106,7 @@ async function reload() {
 async function goTo(next: number) {
   if (next < 1 || next > totalPages.value || next === page.value || loading.value) return;
   await loadPage(next);
+  catalogRoot.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 let silentFlight: Promise<void> | null = null;
@@ -162,21 +163,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pos-catalog">
+  <div ref="catalogRoot" class="pos-catalog">
+    <header class="pos-catalog__head">
+      <div>
+        <p class="pos-catalog__eyebrow">Punto de venta</p>
+        <h1 class="pos-catalog__title">POS — Catálogo y Caja</h1>
+        <p class="pos-catalog__range">Mostrando {{ rangeStart }}–{{ rangeEnd }} de {{ total }} relojes</p>
+      </div>
+      <button
+        type="button"
+        class="pos-catalog__refresh"
+        :disabled="silentBusy || loading"
+        @click="reloadSilent()"
+      >
+        {{ silentBusy ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </header>
+
     <div class="pos-catalog__toolbar">
       <input
         v-model="search"
-        class="admin-input"
+        class="pos-catalog__search"
         type="search"
-        placeholder="Buscar por marca, modelo o SKU…"
+        placeholder="Buscar por marca, modelo o SKU"
         aria-label="Buscar por marca, modelo o SKU"
         @input="onSearchInput"
         @keydown.enter.prevent="reload"
       >
       <label class="pos-catalog__brand">
-        <span>Marca</span>
-        <select v-model="brand" class="admin-input" @change="onBrandChange">
-          <option value="">Todas</option>
+        <span class="sr-only">Marca</span>
+        <select v-model="brand" class="pos-catalog__select" @change="onBrandChange">
+          <option value="">Marca: Todas</option>
           <option v-for="item in brands" :key="item.slug" :value="item.slug">
             {{ item.name }}
           </option>
@@ -186,19 +203,7 @@ onBeforeUnmount(() => {
         <input v-model="onlyInStock" type="checkbox" @change="onStockToggle">
         Solo con stock
       </label>
-      <button
-        type="button"
-        class="admin-record-btn admin-record-btn--ghost"
-        :disabled="silentBusy || loading"
-        @click="reloadSilent()"
-      >
-        {{ silentBusy ? 'Actualizando…' : 'Actualizar' }}
-      </button>
     </div>
-
-    <p v-if="!loading && !loadError" class="admin-record-muted">
-      Mostrando {{ rangeStart }}–{{ rangeEnd }} de {{ total }} relojes
-    </p>
 
     <div v-if="loading && !items.length" class="pos-catalog__state">
       <p class="admin-record-muted">Cargando catálogo…</p>
@@ -229,30 +234,13 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <nav v-if="totalPages > 1" class="pos-catalog__pages" aria-label="Páginas del catálogo">
-      <button type="button" class="admin-records-page-btn" :disabled="page <= 1 || loading" @click="goTo(page - 1)">
-        Anterior
-      </button>
-      <button
-        v-for="(entry, idx) in pageButtons"
-        :key="`${entry}-${idx}`"
-        type="button"
-        class="admin-records-page-btn"
-        :disabled="entry === '…' || entry === page"
-        :aria-current="entry === page ? 'page' : undefined"
-        @click="typeof entry === 'number' && goTo(entry)"
-      >
-        {{ entry }}
-      </button>
-      <button
-        type="button"
-        class="admin-records-page-btn"
-        :disabled="page >= totalPages || loading"
-        @click="goTo(page + 1)"
-      >
-        Siguiente
-      </button>
-    </nav>
+    <UiPagination
+      :page="page"
+      :total-pages="totalPages"
+      :disabled="loading"
+      label="Páginas del catálogo"
+      @update:page="goTo"
+    />
 
     <AdminPosGalleryModal
       v-if="galleryWatch"
@@ -267,45 +255,94 @@ onBeforeUnmount(() => {
 <style scoped>
 .pos-catalog {
   display: grid;
-  gap: 0.75rem;
+  gap: 16px;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+
+.pos-catalog__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.pos-catalog__eyebrow {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a7a62;
+}
+
+.pos-catalog__title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 650;
+  color: #2b241c;
+}
+
+.pos-catalog__range {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #6f6458;
+}
+
+.pos-catalog__refresh {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #e8e0d5;
+  border-radius: 10px;
+  background: #fff;
+  color: #5c4318;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
 .pos-catalog__toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: end;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e8e0d5;
+  border-radius: 14px;
 }
 
-.pos-catalog__toolbar .admin-input {
+.pos-catalog__search,
+.pos-catalog__select {
   box-sizing: border-box;
-  min-height: 44px;
+  height: 42px;
   min-width: 0;
-  max-width: 100%;
-  flex: 1 1 220px;
+  border: 1px solid #e8e0d5;
+  border-radius: 10px;
+  background: #faf7f2;
+  color: #2b241c;
+  padding: 0 12px;
+}
+
+.pos-catalog__search {
+  flex: 1 1 240px;
 }
 
 .pos-catalog__brand {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 160px;
+  flex: 0 0 180px;
 }
 
-.pos-catalog__brand span,
-.pos-catalog__stock {
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--lux-white-dim, #9ca3af);
+.pos-catalog__select {
+  width: 100%;
 }
 
 .pos-catalog__stock {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  letter-spacing: 0.04em;
-  text-transform: none;
+  gap: 8px;
+  height: 42px;
+  white-space: nowrap;
+  color: #2b241c;
+  font-size: 13px;
 }
 
 .pos-catalog__state {
@@ -316,47 +353,47 @@ onBeforeUnmount(() => {
 
 .pos-catalog__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 0.75rem;
-}
-
-.pos-catalog__pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .pos-catalog__skeleton {
-  height: 220px;
-  border-radius: 2px;
+  height: 280px;
+  border-radius: 14px;
   background: linear-gradient(90deg, #f3eee3, #e8e0d0, #f3eee3);
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite;
 }
 
-@media (min-width: 1100px) {
-  .pos-catalog__grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 
-@media (min-width: 1400px) {
+@media (max-width: 1100px) {
   .pos-catalog__grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 700px) {
-  .pos-catalog,
+  .pos-catalog__head,
   .pos-catalog__toolbar {
-    min-width: 0;
-    max-width: 100%;
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .pos-catalog__toolbar .admin-input,
-  .pos-catalog__brand {
-    flex-basis: 100%;
+  .pos-catalog__brand,
+  .pos-catalog__search {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .pos-catalog__grid {
+    grid-template-columns: 1fr;
   }
 }
 

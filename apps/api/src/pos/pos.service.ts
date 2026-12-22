@@ -593,7 +593,7 @@ export class PosService {
   }
 
   private mySalesWhere(
-    query: Pick<PosMySalesQueryDto, 'date' | 'sellerId'>,
+    query: Pick<PosMySalesQueryDto, 'date' | 'sellerId' | 'search' | 'method'>,
     user: AuthenticatedUser,
   ): Prisma.OrderWhereInput {
     const date = query.date?.trim() || todayBogotaYmd();
@@ -607,6 +607,17 @@ export class PosService {
       where.sellerId = user.id;
     } else if (query.sellerId) {
       where.sellerId = query.sellerId;
+    }
+    const search = query.search?.trim();
+    if (search) {
+      where.OR = [
+        { readableId: { contains: search, mode: 'insensitive' } },
+        { customerName: { contains: search, mode: 'insensitive' } },
+        { receipt: { is: { number: { contains: search, mode: 'insensitive' } } } },
+      ];
+    }
+    if (query.method) {
+      where.payments = { some: { method: query.method as PaymentMethod } };
     }
     return where;
   }
@@ -684,6 +695,13 @@ export class PosService {
     voidedCount: number;
     page: number;
     limit: number;
+    summary: {
+      soldTotal: number;
+      saleCount: number;
+      unitCount: number;
+      averageTicket: number;
+      topMethod: { method: string; amount: number; percent: number } | null;
+    };
   }> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 25;
@@ -700,13 +718,14 @@ export class PosService {
       ],
     };
 
-    const [total, voidedCount, orders] = await Promise.all([
+    const [total, voidedCount, orders, summaryOrders] = await Promise.all([
       this.prisma.order.count({ where }),
       this.prisma.order.count({ where: voidedWhere }),
       this.prisma.order.findMany({
         where,
         include: {
-          payments: { select: { method: true } },
+          payments: { select: { method: true, amount: true } },
+          items: { select: { quantity: true } },
           receipt: {
             select: {
               id: true,
@@ -721,7 +740,34 @@ export class PosService {
         skip: (page - 1) * limit,
         take: limit,
       }),
+      this.prisma.order.findMany({
+        where,
+        select: {
+          total: true,
+          status: true,
+          receipt: { select: { voidedAt: true } },
+          payments: { select: { method: true, amount: true } },
+          items: { select: { quantity: true } },
+        },
+      }),
     ]);
+
+    const activeSales = summaryOrders.filter((order) => !this.isVoidedSale(order));
+    const soldTotal = activeSales.reduce((sum, order) => sum + order.total, 0);
+    const saleCount = activeSales.length;
+    const unitCount = activeSales.reduce(
+      (sum, order) => sum + (order.items ?? []).reduce((qty, item) => qty + item.quantity, 0),
+      0,
+    );
+    const methodTotals = new Map<string, number>();
+    for (const order of activeSales) {
+      for (const payment of order.payments) {
+        const method = payment.method || 'NO_ESPECIFICADO';
+        methodTotals.set(method, (methodTotals.get(method) ?? 0) + (payment.amount ?? 0));
+      }
+    }
+    const top = [...methodTotals.entries()].sort((a, b) => b[1] - a[1])[0];
+    const methodAmountTotal = [...methodTotals.values()].reduce((sum, amount) => sum + amount, 0);
 
     return {
       items: orders.map((order) => ({
@@ -733,7 +779,11 @@ export class PosService {
         discountAmount: order.discountAmount,
         discountReason: order.discountReason,
         sellerId: order.sellerId,
-        methods: order.payments
+        unitCount: (order.items ?? []).reduce((qty, item) => qty + item.quantity, 0),
+        paymentAmounts: (order.payments ?? [])
+          .filter((p) => p.method)
+          .map((p) => ({ method: p.method as string, amount: p.amount ?? 0 })),
+        methods: (order.payments ?? [])
           .map((p) => p.method)
           .filter((m): m is PaymentMethod => !!m),
         receiptId: order.receipt?.id ?? null,
@@ -752,6 +802,19 @@ export class PosService {
       voidedCount,
       page,
       limit,
+      summary: {
+        soldTotal,
+        saleCount,
+        unitCount,
+        averageTicket: saleCount ? Math.round(soldTotal / saleCount) : 0,
+        topMethod: top
+          ? {
+              method: top[0],
+              amount: top[1],
+              percent: methodAmountTotal ? Math.round((top[1] / methodAmountTotal) * 100) : 0,
+            }
+          : null,
+      },
     };
   }
 

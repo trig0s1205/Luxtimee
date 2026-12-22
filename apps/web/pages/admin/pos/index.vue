@@ -612,8 +612,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="admin-records-page pos-page">
-    <UiSectionHeader label="Punto de venta" title="POS" />
-
     <div
       v-if="successSale"
       class="pos-success-modal"
@@ -672,9 +670,30 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="pos-layout">
-      <div class="pos-top">
-      <section class="pos-zone admin-record-card p-4">
-        <h2 class="admin-record-title">Carrito</h2>
+      <section class="pos-catalog-zone">
+        <AdminPosCatalog
+          ref="catalogRef"
+          :cart-qty-by-id="cartQtyById"
+          :paused="selling"
+          @add="upsertWatch($event, 1)"
+          @refreshed="syncCartStock"
+        />
+      </section>
+
+      <aside class="pos-checkout-panel">
+      <section class="pos-zone">
+        <div class="pos-panel-head">
+          <h2>Carrito y cobro</h2>
+          <span class="pos-count-pill">{{ cart.reduce((sum, line) => sum + line.quantity, 0) }} ítems</span>
+          <button
+            v-if="cart.length"
+            type="button"
+            class="pos-link"
+            @click="clearCart()"
+          >
+            Vaciar
+          </button>
+        </div>
 
         <div class="pos-field pos-manual" @keydown="onManualKeydown">
           <span>Búsqueda manual</span>
@@ -768,7 +787,7 @@ onBeforeUnmount(() => {
             <div v-else class="pos-cart__thumb pos-cart__thumb--empty" />
             <div class="pos-cart__main">
               <p class="pos-cart__name">{{ line.brandName }} {{ line.model }}</p>
-              <p class="pos-cart__sku">{{ line.sku }}</p>
+              <p class="pos-cart__sku">{{ line.sku }} · {{ formatCop(line.retailPrice) }}</p>
               <p
                 v-if="line.limitedEditionNumber"
                 class="pos-cart__meta"
@@ -826,6 +845,8 @@ onBeforeUnmount(() => {
 
         <div class="pos-discount">
           <span>Descuento de la venta</span>
+        </div>
+        <div class="pos-discount-fields">
           <select v-model="globalDiscountMode" class="admin-input">
             <option value="amount">Monto</option>
             <option value="percent">Porcentaje</option>
@@ -839,25 +860,11 @@ onBeforeUnmount(() => {
             placeholder="Motivo del descuento"
           >
         </div>
-        <div class="pos-cart__footer">
-          <p>Subtotal {{ formatCop(subtotal) }}</p>
-          <p v-if="discountTotal">Descuento {{ formatCop(discountTotal) }}</p>
-          <strong>Total {{ formatCop(saleTotal) }}</strong>
-          <button
-            v-if="cart.length"
-            type="button"
-            class="admin-record-btn admin-record-btn--ghost"
-            @click="clearCart()"
-          >
-            Vaciar
-          </button>
-        </div>
       </section>
 
-      <section class="pos-zone admin-record-card p-4">
-        <h2 class="admin-record-title">Cliente y pagos</h2>
-
+      <section class="pos-zone">
         <div class="pos-customer">
+          <p class="pos-section-label">Cliente</p>
           <label class="pos-field">
             <span>Nombre</span>
             <UiLuxInput
@@ -867,20 +874,22 @@ onBeforeUnmount(() => {
               @input="onCustomerInput"
             />
           </label>
+          <div class="pos-customer-row">
+            <label class="pos-field">
+              <span>Teléfono (opc.)</span>
+              <UiLuxInput
+                v-model="customer.phone"
+                placeholder="Teléfono"
+                @input="onCustomerInput"
+              />
+            </label>
+            <label class="pos-field">
+              <span>Documento (opc.)</span>
+              <UiLuxInput v-model="customer.document" placeholder="Documento" />
+            </label>
+          </div>
           <label class="pos-field">
-            <span>Teléfono (opcional)</span>
-            <UiLuxInput
-              v-model="customer.phone"
-              placeholder="Teléfono"
-              @input="onCustomerInput"
-            />
-          </label>
-          <label class="pos-field">
-            <span>Documento (opcional)</span>
-            <UiLuxInput v-model="customer.document" placeholder="Documento" />
-          </label>
-          <label class="pos-field">
-            <span>Email (opcional)</span>
+            <span>Email (opc.)</span>
             <UiLuxInput
               v-model="customer.email"
               type="email"
@@ -899,6 +908,7 @@ onBeforeUnmount(() => {
           </ul>
         </div>
 
+        <p class="pos-section-label">Pago</p>
         <div class="pos-payments">
           <div
             v-for="payment in payments"
@@ -925,7 +935,7 @@ onBeforeUnmount(() => {
                 class="admin-link-btn"
                 @click="fillRemaining(payment)"
               >
-                Usar el saldo restante
+                Usar saldo restante
               </button>
               <button
                 v-if="payments.length > 1"
@@ -1011,12 +1021,12 @@ onBeforeUnmount(() => {
             :disabled="payments.length >= 4"
             @click="addPayment"
           >
-            Agregar método
+            + Agregar método
           </button>
         </div>
 
         <label class="pos-field">
-          <span>Nota (opcional)</span>
+          <span>Nota (opc.)</span>
           <textarea
             v-model="note"
             class="admin-record-textarea"
@@ -1025,15 +1035,13 @@ onBeforeUnmount(() => {
           />
         </label>
 
-        <div class="pos-checkout">
-          <div>
-            <p>
-              Pagos {{ formatCop(paymentsSum) }} / {{ formatCop(saleTotal) }}
-              · Restante: {{ formatCop(remaining) }}
-              <span v-if="changePreview">
-                · Vuelto {{ formatCop(changePreview) }}
-              </span>
-            </p>
+        <div class="pos-checkout pos-checkout--sticky">
+          <div class="pos-totals">
+            <p><span>Subtotal</span><strong>{{ formatCop(subtotal) }}</strong></p>
+            <p v-if="discountTotal"><span>Descuento</span><strong>{{ formatCop(discountTotal) }}</strong></p>
+            <p class="pos-totals__total"><span>Total</span><strong>{{ formatCop(saleTotal) }}</strong></p>
+            <p><span>Pagos</span><strong>{{ formatCop(paymentsSum) }}</strong></p>
+            <p><span>Restante</span><strong>{{ formatCop(remaining) }}</strong></p>
             <p
               v-if="paymentDiff !== 0 && saleTotal > 0"
               class="pos-checkout__diff"
@@ -1048,27 +1056,16 @@ onBeforeUnmount(() => {
           </div>
           <button
             type="button"
-            class="admin-record-btn admin-record-btn--primary"
+            class="pos-submit"
             :disabled="!canSubmit"
             @click="submitSale"
           >
             {{ selling ? 'Registrando…' : 'Registrar venta' }}
           </button>
-          <p v-if="submitBlockReason" class="admin-record-muted">{{ submitBlockReason }}</p>
+          <p v-if="submitBlockReason" class="pos-block">{{ submitBlockReason }}</p>
         </div>
       </section>
-      </div>
-
-      <section class="pos-zone pos-catalog-zone admin-record-card p-4">
-        <h2 class="admin-record-title">Catálogo</h2>
-        <AdminPosCatalog
-          ref="catalogRef"
-          :cart-qty-by-id="cartQtyById"
-          :paused="selling"
-          @add="upsertWatch($event, 1)"
-          @refreshed="syncCartStock"
-        />
-      </section>
+      </aside>
     </div>
   </div>
 </template>
@@ -1077,40 +1074,101 @@ onBeforeUnmount(() => {
 .pos-page.admin-records-page {
   max-width: min(1600px, 100%);
   min-width: 0;
+  background: #faf7f2;
 }
 
-.pos-page .admin-input {
+.pos-page .admin-input,
+.pos-page .admin-record-textarea {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  border: 1px solid #e8e0d5;
+  border-radius: 10px;
+  background: #faf7f2;
+  color: #2b241c;
 }
 
 .pos-layout {
   display: grid;
-  gap: 1rem;
+  gap: 18px;
+  align-items: start;
 }
 
-.pos-top {
-  display: grid;
-  gap: 1rem;
-}
-
-.pos-discount {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.pos-discount .admin-input {
-  width: auto;
+.pos-catalog-zone {
   min-width: 0;
+}
+
+.pos-checkout-panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e8e0d5;
+  border-radius: 14px;
+}
+
+.pos-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pos-panel-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #2b241c;
+}
+
+.pos-count-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f3eee3;
+  color: #5c4318;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pos-link {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: #5c4318;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pos-section-label,
+.pos-discount span {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a7a62;
+}
+
+.pos-discount,
+.pos-discount-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.pos-discount-fields {
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+
+.pos-discount-fields .admin-input:last-child {
+  grid-column: 1 / -1;
 }
 
 .pos-zone {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.75rem;
   align-content: start;
 }
 
@@ -1123,36 +1181,13 @@ onBeforeUnmount(() => {
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lux-white-dim, #9ca3af);
+  color: #8a7a62;
 }
 
-.pos-scan-row {
+.pos-customer-row {
   display: grid;
-  gap: 0.45rem;
-}
-
-.pos-scan-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  color: #9ca3af;
-}
-
-.pos-scan-status::before {
-  content: '';
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: #6b7280;
-}
-
-.pos-scan-status--ready {
-  color: #86efac;
-}
-
-.pos-scan-status--ready::before {
-  background: #22c55e;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .pos-cart {
@@ -1160,12 +1195,12 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.65rem;
+  gap: 8px;
 }
 
 .pos-cart__line--blocked {
-  background: rgba(180, 60, 50, 0.08);
-  outline: 1px solid rgba(180, 60, 50, 0.45);
+  background: #fde8e8;
+  outline: 1px solid #f0b4b4;
 }
 
 .pos-cart__line {
@@ -1176,8 +1211,10 @@ onBeforeUnmount(() => {
     "thumb main side"
     "thumb qty side";
   align-items: center;
-  border-bottom: 1px solid rgba(200, 169, 110, 0.15);
-  padding-bottom: 0.65rem;
+  padding: 10px;
+  background: #faf7f2;
+  border: 1px solid #e8e0d5;
+  border-radius: 12px;
 }
 
 .pos-cart__thumb {
@@ -1186,11 +1223,11 @@ onBeforeUnmount(() => {
   height: 48px;
   object-fit: contain;
   background: #fff;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 .pos-cart__thumb--empty {
-  background: rgba(255, 255, 255, 0.08);
+  background: #f3eee3;
 }
 
 .pos-cart__main {
@@ -1201,14 +1238,15 @@ onBeforeUnmount(() => {
 .pos-cart__name {
   margin: 0;
   font-weight: 700;
+  color: #2b241c;
 }
 
 .pos-cart__sku,
 .pos-cart__price,
 .pos-cart__meta {
   margin: 0;
-  font-size: 0.85rem;
-  color: #9ca3af;
+  font-size: 0.82rem;
+  color: #6f6458;
 }
 
 .pos-cart__badge {
@@ -1216,8 +1254,8 @@ onBeforeUnmount(() => {
   margin-top: 0.25rem;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
-  background: #7f1d1d;
-  color: #fff;
+  background: #fde8e8;
+  color: #b91c1c;
   font-size: 0.72rem;
 }
 
@@ -1226,6 +1264,15 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 0.35rem;
+}
+
+.pos-cart__qty .admin-btn {
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid #e8e0d5;
+  border-radius: 8px;
+  background: #fff;
+  color: #5c4318;
 }
 
 .pos-cart__side {
@@ -1238,23 +1285,77 @@ onBeforeUnmount(() => {
 .pos-cart__line-total {
   margin: 0;
   font-weight: 600;
+  color: #2b241c;
 }
 
-.pos-cart__footer,
 .pos-checkout {
+  display: grid;
+  gap: 10px;
+}
+
+.pos-checkout--sticky {
+  position: sticky;
+  bottom: 0;
+  padding-top: 10px;
+  background: #fff;
+}
+
+.pos-totals {
+  display: grid;
+  gap: 6px;
+}
+
+.pos-totals p {
   display: flex;
   justify-content: space-between;
-  gap: 0.75rem;
-  align-items: center;
-  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  color: #6f6458;
+  font-size: 13px;
+}
+
+.pos-totals__total {
+  padding-top: 6px;
+  border-top: 1px solid #e8e0d5;
+  color: #2b241c !important;
+  font-size: 1.05rem !important;
+}
+
+.pos-totals__total strong {
+  color: #5c4318;
+}
+
+.pos-submit {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: #5c4318;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pos-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pos-block {
+  margin: 0;
+  color: #b45309;
+  font-size: 12px;
 }
 
 .pos-checkout__diff.is-short {
-  color: #fca5a5;
+  color: #b91c1c;
 }
 
 .pos-checkout__diff.is-over {
-  color: #fcd34d;
+  color: #b45309;
 }
 
 .pos-customer,
@@ -1271,6 +1372,10 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
+.pos-payment__row .admin-input {
+  flex: 1 1 120px;
+}
+
 .pos-manual {
   position: relative;
 }
@@ -1279,7 +1384,7 @@ onBeforeUnmount(() => {
   margin: 0.35rem 0 0;
   padding: 0.65rem 0.75rem;
   background: #ffffff;
-  border: 1px solid rgba(20, 20, 20, 0.12);
+  border: 1px solid #e8e0d5;
   color: #5a5a5a;
   box-shadow: 0 8px 20px rgba(20, 20, 20, 0.06);
 }
@@ -1290,7 +1395,7 @@ onBeforeUnmount(() => {
   width: 100%;
   margin: 0.35rem 0 0;
   padding: 0;
-  border: 1px solid rgba(20, 20, 20, 0.12);
+  border: 1px solid #e8e0d5;
   background: #ffffff;
   color: #1a1a1a;
   max-height: 320px;
@@ -1406,7 +1511,9 @@ onBeforeUnmount(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(200, 169, 110, 0.2);
+  border: 1px solid #e8e0d5;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .pos-hints button {
@@ -1420,7 +1527,7 @@ onBeforeUnmount(() => {
 }
 
 .pos-hints button:hover {
-  background: rgba(200, 169, 110, 0.12);
+  background: #f7f3ec;
 }
 
 .pos-success-modal {
@@ -1449,16 +1556,16 @@ onBeforeUnmount(() => {
   gap: 0.65rem;
 }
 
-@media (min-width: 700px) and (max-width: 1099px) {
-  .pos-top {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (min-width: 1100px) {
-  .pos-top {
-    grid-template-columns: minmax(320px, 1.1fr) minmax(300px, 0.9fr);
-    align-items: start;
+  .pos-layout {
+    grid-template-columns: minmax(0, 1fr) 390px;
+  }
+
+  .pos-checkout-panel {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
   }
 }
 
@@ -1466,8 +1573,8 @@ onBeforeUnmount(() => {
   .pos-layout,
   .pos-zone,
   .pos-field,
-  .pos-scan-row,
   .pos-customer,
+  .pos-customer-row,
   .pos-payments,
   .pos-payment,
   .pos-payment__row,
@@ -1475,12 +1582,16 @@ onBeforeUnmount(() => {
   .pos-cart,
   .pos-cart__line,
   .pos-cart__main,
-  .pos-cart__footer,
   .pos-manual,
   .pos-manual__hit,
   .pos-manual__meta {
     min-width: 0;
     max-width: 100%;
+  }
+
+  .pos-customer-row,
+  .pos-discount-fields {
+    grid-template-columns: 1fr;
   }
 
   .pos-cart__line {
@@ -1505,12 +1616,6 @@ onBeforeUnmount(() => {
   .pos-payment__row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-  }
-
-  .pos-checkout,
-  .pos-cart__footer {
-    flex-direction: column;
     align-items: stretch;
   }
 
