@@ -1,4 +1,5 @@
 import {
+  hasSubmittedPaidExtras,
   mergePreOrderItems,
   repricePreservedWholesaleLine,
 } from './pre-order-lines';
@@ -32,6 +33,20 @@ describe('mergePreOrderItems', () => {
   });
 });
 
+describe('hasSubmittedPaidExtras', () => {
+  it('detecta extras con cantidad mayor a cero', () => {
+    expect(
+      hasSubmittedPaidExtras([
+        { extras: [{ extraId: 'pila', quantity: 1 }] },
+      ]),
+    ).toBe(true);
+    expect(hasSubmittedPaidExtras([{ extras: [] }])).toBe(false);
+    expect(
+      hasSubmittedPaidExtras([{ extras: [{ extraId: 'pila', quantity: 0 }] }]),
+    ).toBe(false);
+  });
+});
+
 describe('repricePreservedWholesaleLine', () => {
   it('conserva el precio del snapshot aunque el extra ya no exista', () => {
     const priced = repricePreservedWholesaleLine({
@@ -50,7 +65,7 @@ describe('repricePreservedWholesaleLine', () => {
     ]);
   });
 
-  it('cotiza un extra nuevo con el catálogo y rechaza uno borrado', () => {
+  it('no agrega extras nuevos y conserva solo los del historial', () => {
     const priced = repricePreservedWholesaleLine({
       quantity: 1,
       previousUnitPrice: 40000,
@@ -58,7 +73,8 @@ describe('repricePreservedWholesaleLine', () => {
       requestedExtras: [{ extraId: 'pila', quantity: 2 }],
       catalogExtras: [{ id: 'pila', name: 'Pila', price: 2000 }],
     });
-    expect(priced.unitPrice).toBe(44000);
+    expect(priced.unitPrice).toBe(40000);
+    expect(priced.extras).toEqual([]);
 
     const ignored = repricePreservedWholesaleLine({
       quantity: 1,
@@ -70,14 +86,14 @@ describe('repricePreservedWholesaleLine', () => {
     expect(ignored.unitPrice).toBe(40000);
     expect(ignored.extras).toEqual([]);
 
-    expect(() =>
-      repricePreservedWholesaleLine({
-        quantity: 1,
-        previousUnitPrice: 40000,
-        previousExtras: [],
-        requestedExtras: [{ extraId: 'no', quantity: 1 }],
-        catalogExtras: [],
-      }),
-    ).toThrow('Esa opción extra no está disponible');
+    const unknown = repricePreservedWholesaleLine({
+      quantity: 1,
+      previousUnitPrice: 40000,
+      previousExtras: [],
+      requestedExtras: [{ extraId: 'no', quantity: 1 }],
+      catalogExtras: [],
+    });
+    expect(unknown.unitPrice).toBe(40000);
+    expect(unknown.extras).toEqual([]);
   });
 });

@@ -59,29 +59,16 @@ export interface WholesaleQuoteResult {
   offers: WholesaleQuoteOffer[];
 }
 
-const MAX_EXTRA_QTY = 99;
-
 /** Extras de empaque/caja: se ignoran al cotizar. El historial guardado no se borra. */
 export function isPackagingExtraName(name: string): boolean {
   return /\b(empaque|packaging|caja|estuche|box)\b/i.test(name.trim());
 }
 
-function mergeExtraQuantities(extras: WholesaleExtraSelection[]) {
-  const totals = new Map<string, number>();
-  for (const extra of extras) {
-    if (extra.quantity <= 0) continue;
-    totals.set(extra.extraId, (totals.get(extra.extraId) ?? 0) + extra.quantity);
-  }
-  return [...totals.entries()].map(([extraId, quantity]) => ({ extraId, quantity }));
-}
-
 export function quoteWholesaleCart(
   lines: WholesaleQuoteInputLine[],
-  extras: WholesaleExtraDef[],
+  _extras: WholesaleExtraDef[],
   packages: WholesalePackageDef[],
 ): WholesaleQuoteResult {
-  const extraById = new Map(extras.map((extra) => [extra.id, extra]));
-
   const normalized = lines.map((line) => {
     if (!Number.isInteger(line.quantity) || line.quantity < 1) {
       throw new Error('Cantidad de relojes inválida');
@@ -89,26 +76,7 @@ export function quoteWholesaleCart(
     if (!Number.isInteger(line.wholesalePrice) || line.wholesalePrice < 0) {
       throw new Error('Precio mayorista inválido');
     }
-    const selected = mergeExtraQuantities(line.extras ?? []);
-    const quotedExtras: WholesaleQuotedExtra[] = [];
-    for (const extra of selected) {
-      const def = extraById.get(extra.extraId);
-      if (def && isPackagingExtraName(def.name)) continue;
-      if (!Number.isInteger(extra.quantity) || extra.quantity < 0 || extra.quantity > MAX_EXTRA_QTY) {
-        throw new Error('Cantidad de extra inválida');
-      }
-      if (!def) throw new Error('Esa opción extra no está disponible');
-      if (!Number.isInteger(def.price) || def.price < 0) {
-        throw new Error('Precio de extra inválido');
-      }
-      quotedExtras.push({
-        extraId: def.id,
-        name: def.name,
-        unitPrice: def.price,
-        quantity: extra.quantity,
-      });
-    }
-    return { ...line, quotedExtras };
+    return { ...line, quotedExtras: [] as WholesaleQuotedExtra[] };
   });
 
   const offers = packages
@@ -138,10 +106,7 @@ export function quoteWholesaleCart(
     candidates.sort((a, b) => a.unitPrice - b.unitPrice || a.id.localeCompare(b.id));
     const best = candidates[0] ?? null;
     const watchUnitPrice = best ? best.unitPrice : line.wholesalePrice;
-    const extrasUnitPrice = line.quotedExtras.reduce(
-      (sum, extra) => sum + extra.unitPrice * extra.quantity,
-      0,
-    );
+    const extrasUnitPrice = 0;
     const unitPrice = watchUnitPrice + extrasUnitPrice;
     return {
       watchId: line.watchId,

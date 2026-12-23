@@ -1,5 +1,3 @@
-import { isPackagingExtraName } from '@luxtime/shared';
-
 export type LineExtraSelection = { extraId: string; quantity: number };
 
 export type MergeablePreOrderItem = {
@@ -18,6 +16,14 @@ export type PricedSnapshotExtra = {
 
 const MAX_EXTRA_QTY = 99;
 const MAX_NOTE = 500;
+
+export function hasSubmittedPaidExtras(
+  items: Array<{ extras?: LineExtraSelection[] }>,
+): boolean {
+  return items.some((item) =>
+    (item.extras ?? []).some((extra) => extra.quantity > 0),
+  );
+}
 
 export function mergeExtraSelections(
   extras: LineExtraSelection[],
@@ -111,12 +117,10 @@ export function repricePreservedWholesaleLine(input: {
   requestedExtras: LineExtraSelection[];
   catalogExtras: Array<{ id: string; name: string; price: number }>;
 }): { unitPrice: number; lineTotal: number; extras: PricedSnapshotExtra[] } {
+  void input.catalogExtras;
   const requested = mergeExtraSelections(input.requestedExtras);
   const snapById = new Map(
     input.previousExtras.map((extra) => [extra.extraId, extra]),
-  );
-  const catalogById = new Map(
-    input.catalogExtras.map((extra) => [extra.id, extra]),
   );
   const previousExtrasUnit = input.previousExtras.reduce(
     (sum, extra) => sum + extra.unitPrice * extra.quantity,
@@ -129,25 +133,11 @@ export function repricePreservedWholesaleLine(input: {
   const extras: PricedSnapshotExtra[] = [];
   for (const extra of requested) {
     const snap = snapById.get(extra.extraId);
-    const def = catalogById.get(extra.extraId);
-    if (!snap && def && isPackagingExtraName(def.name)) continue;
+    if (!snap) continue;
     if (!Number.isInteger(extra.quantity) || extra.quantity > MAX_EXTRA_QTY) {
       throw new Error('Cantidad de extra inválida');
     }
-    if (snap) {
-      extras.push({ ...snap, quantity: extra.quantity });
-      continue;
-    }
-    if (!def) throw new Error('Esa opción extra no está disponible');
-    if (!Number.isInteger(def.price) || def.price < 0) {
-      throw new Error('Precio de extra inválido');
-    }
-    extras.push({
-      extraId: def.id,
-      name: def.name,
-      unitPrice: def.price,
-      quantity: extra.quantity,
-    });
+    extras.push({ ...snap, quantity: extra.quantity });
   }
   const extrasUnit = extras.reduce(
     (sum, extra) => sum + extra.unitPrice * extra.quantity,

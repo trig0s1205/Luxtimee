@@ -3,6 +3,13 @@ import type { CartItemDto, WatchPublicDto } from '@luxtime/shared';
 
 const STORAGE_KEY = 'LUXTIMEE-cart';
 
+function withoutPaidExtras(items: CartItemDto[]): CartItemDto[] {
+  return items.map((item) => {
+    const { extras: _extras, ...rest } = item;
+    return rest;
+  });
+}
+
 export const useCartStore = defineStore('cart', {
   state: () => ({
     items: [] as CartItemDto[],
@@ -21,16 +28,17 @@ export const useCartStore = defineStore('cart', {
       if (!import.meta.client || this.hydrated) return;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) this.items = JSON.parse(raw) as CartItemDto[];
+        if (raw) this.items = withoutPaidExtras(JSON.parse(raw) as CartItemDto[]);
       } catch {
         this.items = [];
       }
       this.hydrated = true;
+      this.persist();
     },
 
     persist() {
       if (!import.meta.client) return;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.items));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutPaidExtras(this.items)));
     },
 
     addFromWatch(watch: WatchPublicDto, quantity = 1) {

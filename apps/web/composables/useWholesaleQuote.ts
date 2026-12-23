@@ -29,9 +29,9 @@ export function useWholesaleQuote() {
           watchId: item.watchId,
           quantity: item.quantity,
           wholesalePrice: item.wholesalePrice,
-          extras: item.extras ?? [],
+          extras: [],
         })),
-        offers.extras,
+        [],
         offers.packages,
       );
     } catch {

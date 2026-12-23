@@ -1,9 +1,14 @@
 import { defineStore } from 'pinia';
-import { isPackagingExtraName, type CartItemDto, type WatchPublicDto } from '@luxtime/shared';
+import type { CartItemDto, WatchPublicDto } from '@luxtime/shared';
 
 const STORAGE_KEY = 'LUXTIMEE-cart-wholesale';
 
-export type WholesaleCartExtra = { extraId: string; name: string; quantity: number };
+function withoutPaidExtras(items: CartItemDto[]): CartItemDto[] {
+  return items.map((item) => {
+    const { extras: _extras, quotedUnitPrice: _quoted, ...rest } = item;
+    return rest;
+  });
+}
 
 export const useWholesaleCartStore = defineStore('wholesale-cart', {
   state: () => ({
@@ -25,21 +30,21 @@ export const useWholesaleCartStore = defineStore('wholesale-cart', {
       if (!import.meta.client || this.hydrated) return;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) this.items = JSON.parse(raw) as CartItemDto[];
+        if (raw) this.items = withoutPaidExtras(JSON.parse(raw) as CartItemDto[]);
       } catch {
         this.items = [];
       }
       this.hydrated = true;
+      this.persist();
     },
 
     persist() {
       if (!import.meta.client) return;
-      const slim = this.items.map(({ quotedUnitPrice: _quoted, ...item }) => item);
+      const slim = withoutPaidExtras(this.items).map(({ quotedUnitPrice: _quoted, ...item }) => item);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
     },
 
-    addFromWatch(watch: WatchPublicDto, quantity = 1, extras: WholesaleCartExtra[] = []) {
-      extras = extras.filter((extra) => !isPackagingExtraName(extra.name));
+    addFromWatch(watch: WatchPublicDto, quantity = 1) {
       this.hydrate();
       const stock = watch.stock ?? 0;
       const existing = this.items.find((i) => i.watchId === watch.id);
@@ -53,7 +58,7 @@ export const useWholesaleCartStore = defineStore('wholesale-cart', {
       if (existing) {
         existing.stock = stock;
         existing.quantity += quantity;
-        if (extras.length) existing.extras = extras;
+        existing.extras = [];
       } else {
         this.items.push({
           watchId: watch.id,
@@ -65,7 +70,6 @@ export const useWholesaleCartStore = defineStore('wholesale-cart', {
           retailPrice: watch.retailPrice,
           wholesalePrice: watch.wholesalePrice ?? watch.retailPrice,
           stock,
-          extras,
         });
       }
       this.persist();
@@ -105,25 +109,6 @@ export const useWholesaleCartStore = defineStore('wholesale-cart', {
       return item.quotedUnitPrice ?? item.wholesalePrice ?? item.retailPrice;
     },
 
-    setExtra(watchId: string, extra: WholesaleCartExtra) {
-      if (isPackagingExtraName(extra.name)) return;
-      this.hydrate();
-      const item = this.items.find((row) => row.watchId === watchId);
-      if (!item) return;
-      const extras = [...(item.extras ?? [])];
-      const index = extras.findIndex((row) => row.extraId === extra.extraId);
-      if (extra.quantity <= 0) {
-        if (index >= 0) extras.splice(index, 1);
-      } else if (index >= 0) {
-        extras[index] = extra;
-      } else {
-        extras.push(extra);
-      }
-      item.extras = extras;
-      item.quotedUnitPrice = undefined;
-      this.persist();
-    },
-
     applyQuote(lines: Array<{ watchId: string; unitPrice: number }>) {
       let changed = false;
       for (const item of this.items) {
@@ -142,9 +127,6 @@ export const useWholesaleCartStore = defineStore('wholesale-cart', {
         watchId: item.watchId,
         quantity: item.quantity,
         deliveryNote: item.deliveryNote?.trim() || undefined,
-        extras: (item.extras ?? [])
-          .filter((extra) => extra.quantity > 0 && !isPackagingExtraName(extra.name ?? ''))
-          .map((extra) => ({ extraId: extra.extraId, quantity: extra.quantity })),
       }));
     },
 

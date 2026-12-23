@@ -5,7 +5,7 @@ definePageMeta({ middleware: ['wholesale'] });
 
 const cart = useWholesaleCartStore();
 const { catalog: catalogPath, checkout: checkoutPath } = useWholesalePaths();
-const { catalog, quote } = useWholesaleQuote();
+const { quote } = useWholesaleQuote();
 
 onMounted(() => cart.hydrate());
 
@@ -41,12 +41,6 @@ function linePackage(watchId: string) {
           <p v-if="linePackage(item.watchId)" class="text-xs text-lux-gold mt-1">
             Paquete {{ linePackage(item.watchId) }}
           </p>
-          <WholesaleExtraPicker
-            class="mt-3"
-            :extras="catalog?.extras ?? []"
-            :selected="item.extras ?? []"
-            @change="cart.setExtra(item.watchId, $event)"
-          />
           <div class="flex items-center gap-3 mt-3">
             <button type="button" class="w-8 h-8 border border-lux-gold/30" @click="cart.setQuantity(item.watchId, item.quantity - 1)">−</button>
             <span>{{ item.quantity }}</span>
