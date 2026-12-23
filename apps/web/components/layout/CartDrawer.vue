@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { meetsWholesaleMinimum, wholesaleMinimumCheckoutMessage } from '@luxtime/shared';
 import { formatCop } from '~/utils/format';
 
 const { open, channel, closeCart } = useCartDrawer();
@@ -24,6 +25,12 @@ const emptyMessage = computed(() => (
 const { checkout: wholesaleCheckout } = useWholesalePaths();
 const checkoutPath = computed(() => (
   isWholesale.value ? wholesaleCheckout.value : '/checkout'
+));
+const wholesaleBelowMinimum = computed(() => (
+  isWholesale.value && !meetsWholesaleMinimum(wholesaleCart.unitCount)
+));
+const wholesaleMinimumMessage = computed(() => (
+  wholesaleMinimumCheckoutMessage(wholesaleCart.unitCount)
 ));
 
 onMounted(() => {
@@ -82,7 +89,16 @@ async function clearCart() {
 
       <footer v-if="activeCart.items.length" id="cart-footer" class="cart-footer">
         <p class="cart-total">{{ t('cart.total') }}: <strong>{{ formatCop(activeCart.subtotal) }}</strong></p>
-        <NuxtLink :to="checkoutPath" class="cart-whatsapp-btn" @click="closeCart">{{ isWholesale ? t('cart.wholesaleDrawerCheckout') : t('cart.checkout') }}</NuxtLink>
+        <p v-if="wholesaleBelowMinimum" class="cart-wholesale-min">{{ wholesaleMinimumMessage }}</p>
+        <button
+          v-if="wholesaleBelowMinimum"
+          type="button"
+          class="cart-whatsapp-btn"
+          disabled
+        >
+          {{ t('cart.wholesaleDrawerCheckout') }}
+        </button>
+        <NuxtLink v-else :to="checkoutPath" class="cart-whatsapp-btn" @click="closeCart">{{ isWholesale ? t('cart.wholesaleDrawerCheckout') : t('cart.checkout') }}</NuxtLink>
         <button type="button" class="cart-clear" @click="clearCart">{{ isWholesale ? t('cart.wholesaleDrawerClear') : t('cart.clear') }}</button>
       </footer>
     </aside>

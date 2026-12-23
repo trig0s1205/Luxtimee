@@ -216,7 +216,7 @@ describe('ciclo de stock mayorista', () => {
   it('rechaza menos de 4 unidades al crear y al editar sin tocar el stock', async () => {
     const watch = await makeWatch(10);
     await expect(place([{ watchId: watch.id, quantity: 3 }])).rejects.toThrow(
-      /pedido mínimo mayorista es de 4/,
+      /pedido mayorista requiere un mínimo de 4 unidades/,
     );
     expect((await stockOf(watch.id)).stock).toBe(10);
     const created = await place([{ watchId: watch.id, quantity: 4 }]);
@@ -225,7 +225,7 @@ describe('ciclo de stock mayorista', () => {
       preOrders.updatePreOrder(created.order.id, {
         items: [{ watchId: watch.id, quantity: 3 }],
       }),
-    ).rejects.toThrow(/pedido mínimo mayorista es de 4/);
+    ).rejects.toThrow(/pedido mayorista requiere un mínimo de 4 unidades/);
     expect((await stockOf(watch.id)).stock).toBe(6);
   });
 

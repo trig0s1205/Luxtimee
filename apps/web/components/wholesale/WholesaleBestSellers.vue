@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WholesaleBestSellerDto } from '@luxtime/shared';
+import { WHOLESALE_MIN_UNITS, type WholesaleBestSellerDto } from '@luxtime/shared';
 import { formatCop } from '~/utils/format';
 import { optimizeCloudinaryImageUrl } from '~/utils/media-url';
 
@@ -63,7 +63,7 @@ function runnerMeta(item: WholesaleBestSellerDto, index: number) {
           <circle cx="9" cy="20" r="1.2" />
           <circle cx="18" cy="20" r="1.2" />
         </svg>
-        Pedido mayorista: {{ cart.unitCount }} / 4 uds mínimo
+        Pedido mayorista: {{ cart.unitCount }} / {{ WHOLESALE_MIN_UNITS }} uds mínimo
       </p>
     </header>
 

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {
+  meetsWholesaleMinimum,
+  wholesaleMinimumCheckoutMessage,
+} from '@luxtime/shared';
 import { formatCop } from '~/utils/format';
 
 definePageMeta({ middleware: ['wholesale'] });
@@ -9,10 +13,8 @@ const { catalog, quote } = useWholesaleQuote();
 
 onMounted(() => cart.hydrate());
 
-
-const WHOLESALE_MIN = 4;
-const meetsMinimum = computed(() => cart.unitCount >= WHOLESALE_MIN);
-const remaining = computed(() => WHOLESALE_MIN - cart.unitCount);
+const meetsMinimum = computed(() => meetsWholesaleMinimum(cart.unitCount));
+const minimumMessage = computed(() => wholesaleMinimumCheckoutMessage(cart.unitCount));
 
 function linePackage(watchId: string) {
   return quote.value?.lines.find((line) => line.watchId === watchId)?.packageName ?? '';
@@ -70,7 +72,7 @@ function linePackage(watchId: string) {
         v-if="!meetsMinimum"
         class="border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"
       >
-        Faltan {{ remaining }} unidad{{ remaining === 1 ? '' : 'es' }} para el mínimo mayorista ({{ WHOLESALE_MIN }} unidades).
+        {{ minimumMessage }}
       </div>
 
       <div class="border-t border-lux-gold/20 pt-6 flex flex-wrap items-center justify-between gap-4">

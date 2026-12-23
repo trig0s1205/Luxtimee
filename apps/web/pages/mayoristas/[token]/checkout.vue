@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { CreatePreOrderDto, LegalDocumentsDto, ShippingZoneDto } from '@luxtime/shared';
-import { depositBreakdownLabel, depositCharge } from '@luxtime/shared';
+import {
+  depositBreakdownLabel,
+  depositCharge,
+  meetsWholesaleMinimum,
+  wholesaleMinimumCheckoutMessage,
+} from '@luxtime/shared';
 import { formatCop } from '~/utils/format';
 import { STOREFRONT_CACHE_MS } from '~/utils/storefront-cache';
 import {
@@ -54,8 +59,8 @@ const shippingCost = computed(() => {
 const total = computed(() => (quote.value?.subtotal ?? cart.subtotal) + shippingCost.value);
 const depositAmount = computed(() => depositCharge(cart.unitCount, total.value));
 
-const WHOLESALE_MIN = 4;
-const meetsMinimum = computed(() => cart.unitCount >= WHOLESALE_MIN);
+const meetsMinimum = computed(() => meetsWholesaleMinimum(cart.unitCount));
+const minimumMessage = computed(() => wholesaleMinimumCheckoutMessage(cart.unitCount));
 
 watch(() => form.shippingZoneId, () => {
   manualShippingCost.value = 0;
@@ -80,7 +85,7 @@ async function submit() {
     return;
   }
   if (!meetsMinimum.value) {
-    error.value = 'El pedido mínimo mayorista es de 4 unidades';
+    error.value = wholesaleMinimumCheckoutMessage(cart.unitCount);
     return;
   }
   if (!form.consentAccepted) {
@@ -210,7 +215,7 @@ async function submit() {
       </details>
 
       <p v-if="!meetsMinimum" class="text-amber-400 text-sm">
-        El pedido mínimo mayorista es de 4 unidades. Faltan {{ WHOLESALE_MIN - cart.unitCount }} unidad{{ (WHOLESALE_MIN - cart.unitCount) === 1 ? '' : 'es' }}.
+        {{ minimumMessage }}
       </p>
 
       <p v-if="error" class="text-red-400 text-sm">{{ error }}</p>
