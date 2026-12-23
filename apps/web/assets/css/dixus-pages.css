@@ -1287,6 +1287,19 @@ body.cart-scroll-lock {
   transform: translateY(-1px);
 }
 
+.cart-whatsapp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cart-wholesale-min {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #fbbf24;
+}
+
 .cart-clear {
   display: block;
   width: 100%;

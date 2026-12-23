@@ -20,7 +20,6 @@ import {
   formatCopAmount,
   isAlwaysFreeShippingZone,
   PRE_ORDER_RESPONSE_HOURS,
-  WHOLESALE_MIN_UNITS,
   type WholesaleQuotedLine,
 } from '@luxtime/shared';
 import { resolvePublicWebOrigin } from '../common/utils/public-origin';
@@ -61,6 +60,7 @@ import {
   buildCustomerWhatsappUrl,
   customerStatusWhatsappMessage,
 } from '../integrations/customer-whatsapp';
+import { assertWholesaleMinimumUnits } from './wholesale-minimum';
 import {
   mergePreOrderItems,
   parseExtrasSnapshot,
@@ -947,15 +947,7 @@ export class PreOrdersService {
       extras?: Array<{ extraId: string; quantity: number }>;
     }>,
   ) {
-    const totalQty = mergePreOrderItems(items).reduce(
-      (sum, item) => sum + item.quantity,
-      0,
-    );
-    if (totalQty < WHOLESALE_MIN_UNITS) {
-      throw new BadRequestException(
-        `El pedido mínimo mayorista es de ${WHOLESALE_MIN_UNITS} unidades`,
-      );
-    }
+    assertWholesaleMinimumUnits(items);
   }
 
   async deletePreOrder(id: string) {
