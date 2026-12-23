@@ -608,10 +608,11 @@ watch(data, (result) => {
   .ws-toolbar__left,
   .ws-toolbar__right {
     flex-wrap: wrap;
+    width: 100%;
   }
 
   .ws-search {
-    flex: 1;
+    flex: 1 1 100%;
     min-width: 0;
   }
 

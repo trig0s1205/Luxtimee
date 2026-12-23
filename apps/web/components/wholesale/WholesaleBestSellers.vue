@@ -208,6 +208,7 @@ function runnerMeta(item: WholesaleBestSellerDto, index: number) {
 .best-hero__link,
 .best-side__link {
   display: flex;
+  align-items: stretch;
   height: 100%;
   color: inherit;
   text-decoration: none;
@@ -218,6 +219,7 @@ function runnerMeta(item: WholesaleBestSellerDto, index: number) {
   position: relative;
   background: #faf8f4;
   overflow: hidden;
+  align-self: stretch;
 }
 
 .best-hero__media {
@@ -228,6 +230,8 @@ function runnerMeta(item: WholesaleBestSellerDto, index: number) {
 .best-hero__media img,
 .best-side__media img,
 .best-placeholder {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -419,16 +423,19 @@ function runnerMeta(item: WholesaleBestSellerDto, index: number) {
     grid-template-columns: 1fr;
   }
 
-  .best-hero__link,
-  .best-side__link {
+  .best-hero__link {
     flex-direction: column;
   }
 
-  .best-hero__media,
-  .best-side__media {
+  .best-hero__media {
     flex-basis: auto;
     aspect-ratio: 1;
     min-height: 0;
+  }
+
+  .best-side__media {
+    flex: 0 0 38%;
+    min-height: 132px;
   }
 
   .best__head {

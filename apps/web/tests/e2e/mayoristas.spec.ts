@@ -83,6 +83,19 @@ async function mockWholesaleCatalog(page: import('@playwright/test').Page) {
       body: JSON.stringify({ data: watches, total: watches.length, page: 1, limit: 30 }),
     });
   });
+  await page.route('**/catalog/wholesale/*', async (route) => {
+    const slug = route.request().url().split('/catalog/wholesale/')[1]?.split('?')[0] ?? '';
+    if (!slug || slug === 'best-sellers') {
+      await route.fallback();
+      return;
+    }
+    const watch = watches.find((item) => item.slug === slug) ?? watches[0];
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(watch),
+    });
+  });
 }
 
 test.describe('Portal mayoristas', () => {
