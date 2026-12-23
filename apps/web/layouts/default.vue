@@ -5,7 +5,7 @@
       <LazyLayoutLuxCursorTrail />
     </ClientOnly>
     <LayoutAppNav />
-    <LayoutPageBack />
+    <LayoutPageBack v-if="!hideCatalogBack" />
     <main :class="mainClass">
       <slot />
     </main>
@@ -34,6 +34,8 @@ const mainClass = computed(() => {
   const custom = route.meta.mainClass;
   return typeof custom === 'string' ? custom : 'pt-28';
 });
+
+const hideCatalogBack = computed(() => /^\/mayoristas\/[^/]+\/catalogo\/?$/.test(route.path));
 
 useSiteSeo();
 
