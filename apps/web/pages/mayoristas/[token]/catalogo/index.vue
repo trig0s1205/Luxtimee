@@ -444,7 +444,7 @@ watch(data, (result) => {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 240px;
+  min-width: 280px;
 }
 
 .ws-search svg {
@@ -614,6 +614,11 @@ watch(data, (result) => {
   .ws-search {
     flex: 1 1 100%;
     min-width: 0;
+  }
+
+  .ws-collection__head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .best-skeleton {
