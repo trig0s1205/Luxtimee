@@ -456,11 +456,17 @@ button.admin-nav-section-label:focus-visible {
 }
 
 .admin-nav-chevron {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   margin-left: auto;
-  opacity: 0.55;
+  opacity: 1;
+  stroke-width: 2;
   transition: transform 0.2s ease;
+}
+
+.admin-nav-link .admin-nav-chevron,
+.admin-nav-link.active .admin-nav-chevron {
+  opacity: 1;
 }
 
 .admin-nav-dropdown.is-open .admin-nav-chevron {
