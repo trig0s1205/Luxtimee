@@ -7,16 +7,25 @@ type GallerySlide = {
   label: string;
 };
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   frontUrl?: string | null;
   backUrl?: string | null;
   alt: string;
-}>();
+  fluid?: boolean;
+}>(), {
+  fluid: false,
+});
 
 const activeIndex = ref(0);
-const touchStartX = ref(0);
 const viewerOpen = ref(false);
 const zoomTrigger = ref<HTMLButtonElement | null>(null);
+const trackEl = ref<HTMLElement | null>(null);
+let scrollRaf = 0;
+let ignoreScroll = false;
+let pointerStartX = 0;
+let pointerStartScroll = 0;
+let dragged = false;
+let dragging = false;
 
 const WatchImageViewer = defineAsyncComponent(() => import('~/components/catalog/WatchImageViewer.vue'));
 
@@ -27,15 +36,29 @@ const slides = computed<GallerySlide[]>(() => {
   return items;
 });
 
-const activeSlide = computed(() => slides.value[activeIndex.value] ?? slides.value[0] ?? null);
-
 watch(slides, (next) => {
   if (activeIndex.value >= next.length) activeIndex.value = 0;
+  nextTick(() => goTo(activeIndex.value, false));
 });
 
-function goTo(index: number) {
+function displaySrc(src: string) {
+  return optimizeCloudinaryImageUrl(src, 800) || src;
+}
+
+function goTo(index: number, smooth = true) {
   if (!slides.value.length) return;
-  activeIndex.value = (index + slides.value.length) % slides.value.length;
+  const next = (index + slides.value.length) % slides.value.length;
+  activeIndex.value = next;
+  const track = trackEl.value;
+  if (!track) return;
+  ignoreScroll = true;
+  track.scrollTo({
+    left: next * track.clientWidth,
+    behavior: smooth ? 'smooth' : 'auto',
+  });
+  window.setTimeout(() => {
+    ignoreScroll = false;
+  }, smooth ? 320 : 40);
 }
 
 function prev() {
@@ -46,22 +69,48 @@ function next() {
   goTo(activeIndex.value + 1);
 }
 
-function onTouchStart(e: TouchEvent) {
-  touchStartX.value = e.changedTouches[0]?.clientX ?? 0;
+function onScroll() {
+  if (ignoreScroll) return;
+  if (scrollRaf) cancelAnimationFrame(scrollRaf);
+  scrollRaf = requestAnimationFrame(() => {
+    const track = trackEl.value;
+    if (!track || !track.clientWidth) return;
+    const nextIndex = Math.round(track.scrollLeft / track.clientWidth);
+    if (nextIndex !== activeIndex.value && nextIndex >= 0 && nextIndex < slides.value.length) {
+      activeIndex.value = nextIndex;
+    }
+  });
 }
 
-function onTouchEnd(e: TouchEvent) {
-  const delta = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.value;
-  if (Math.abs(delta) < 40) return;
-  if (delta < 0) next();
-  else prev();
+function onPointerDown(e: PointerEvent) {
+  const track = trackEl.value;
+  if (!track) return;
+  dragging = true;
+  dragged = false;
+  pointerStartX = e.clientX;
+  pointerStartScroll = track.scrollLeft;
 }
 
-function displaySrc(src: string) {
-  return optimizeCloudinaryImageUrl(src, 800) || src;
+function onPointerMove(e: PointerEvent) {
+  if (!dragging) return;
+  const track = trackEl.value;
+  if (!track) return;
+  const delta = e.clientX - pointerStartX;
+  if (Math.abs(delta) > 8) dragged = true;
+  if (e.pointerType === 'mouse' && dragged) {
+    track.scrollLeft = pointerStartScroll - delta;
+  }
+}
+
+function onPointerUp() {
+  dragging = false;
 }
 
 function openViewer() {
+  if (dragged) {
+    dragged = false;
+    return;
+  }
   viewerOpen.value = true;
 }
 
@@ -69,15 +118,19 @@ function closeViewer() {
   viewerOpen.value = false;
   nextTick(() => zoomTrigger.value?.focus());
 }
+
+onMounted(() => {
+  nextTick(() => goTo(0, false));
+});
+
+onUnmounted(() => {
+  if (scrollRaf) cancelAnimationFrame(scrollRaf);
+});
 </script>
 
 <template>
-  <div v-if="slides.length" class="product-gallery">
-    <div
-      class="product-gallery__stage"
-      @touchstart.passive="onTouchStart"
-      @touchend.passive="onTouchEnd"
-    >
+  <div v-if="slides.length" class="product-gallery" :class="{ 'product-gallery--fluid': fluid }">
+    <div class="product-gallery__stage">
       <button
         v-if="slides.length > 1"
         type="button"
@@ -97,23 +150,36 @@ function closeViewer() {
         ›
       </button>
 
-      <Transition name="product-gallery-fade" mode="out-in">
+      <div
+        ref="trackEl"
+        class="product-gallery__track"
+        @scroll.passive="onScroll"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+      >
         <button
-          v-if="activeSlide"
-          :key="activeSlide.key"
-          ref="zoomTrigger"
+          v-for="(slide, i) in slides"
+          :key="slide.key"
+          :ref="i === 0 ? 'zoomTrigger' : undefined"
           type="button"
           class="product-gallery__zoom"
-          :aria-label="`Ampliar foto ${activeSlide.label}`"
+          :aria-label="`Ampliar foto ${slide.label}`"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerUp"
           @click="openViewer"
         >
           <img
-            :src="displaySrc(activeSlide.src)"
+            :src="displaySrc(slide.src)"
             :alt="alt"
             class="product-gallery__media"
+            draggable="false"
           >
         </button>
-      </Transition>
+      </div>
     </div>
 
     <div v-if="slides.length > 1" class="product-gallery__dots" role="tablist" aria-label="Galería del reloj">
@@ -163,27 +229,49 @@ function closeViewer() {
   margin: 0 auto;
 }
 
+.product-gallery--fluid {
+  max-width: none;
+}
+
 .product-gallery__stage {
   position: relative;
   aspect-ratio: 3 / 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   background: var(--black-2);
   border: var(--border-hairline);
+}
+
+.product-gallery__track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+.product-gallery__track::-webkit-scrollbar {
+  display: none;
 }
 
 .product-gallery__zoom {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 100%;
   width: 100%;
   height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 @media (min-width: 768px) {
@@ -197,6 +285,7 @@ function closeViewer() {
   height: 100%;
   object-fit: contain;
   pointer-events: none;
+  user-select: none;
 }
 
 .product-gallery__arrow {
@@ -232,8 +321,8 @@ function closeViewer() {
 }
 
 .product-gallery__dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -254,6 +343,7 @@ function closeViewer() {
 
 .product-gallery__tab {
   flex: 1;
+  min-height: 44px;
   padding: 12px 10px;
   background: rgba(200, 169, 110, 0.08);
   border: 1px solid rgba(200, 169, 110, 0.22);
@@ -281,13 +371,13 @@ function closeViewer() {
   box-shadow: 0 0 0 1px rgba(200, 169, 110, 0.15);
 }
 
-.product-gallery-fade-enter-active,
-.product-gallery-fade-leave-active {
-  transition: opacity 0.25s ease;
-}
+@media (max-width: 767px) {
+  .product-gallery__arrow {
+    display: none;
+  }
 
-.product-gallery-fade-enter-from,
-.product-gallery-fade-leave-to {
-  opacity: 0;
+  .product-gallery__stage {
+    aspect-ratio: 1 / 1;
+  }
 }
 </style>

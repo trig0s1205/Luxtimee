@@ -1,23 +1,16 @@
 <script setup lang="ts">
 import type { WholesaleBestSellerDto } from '@luxtime/shared';
 import { formatCop } from '~/utils/format';
+import { optimizeCloudinaryImageUrl } from '~/utils/media-url';
 
 const props = defineProps<{ items: WholesaleBestSellerDto[] }>();
 
 const { t } = useLocale();
-const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
+const { watchPrimaryImage } = useMediaUrl();
 const cart = useWholesaleCartStore();
 const { product } = useWholesalePaths();
+const { openProduct } = useWholesaleProductModal();
 const analytics = useAnalytics();
-const qty = reactive<Record<string, number>>({});
-
-function quantity(id: string) {
-  return qty[id] ?? 1;
-}
-
-function setQuantity(id: string, stock: number, next: number) {
-  qty[id] = Math.min(stock, Math.max(1, next));
-}
 
 function badge(item: WholesaleBestSellerDto) {
   if (item.popularity === 'top1') return t('wholesaleCatalog.badgeTop1');
@@ -25,13 +18,21 @@ function badge(item: WholesaleBestSellerDto) {
   return t('wholesaleCatalog.badgePopular');
 }
 
-function stockLabel(stock: number) {
-  return stock <= 2 ? t('wholesaleCatalog.lastUnits') : t('wholesaleCatalog.available');
+function add(item: WholesaleBestSellerDto, e: Event) {
+  e.stopPropagation();
+  cart.addFromWatch(item, 1);
+  analytics.track('add_to_cart', { slug: item.slug, channel: 'wholesale' });
 }
 
-function add(item: WholesaleBestSellerDto) {
-  cart.addFromWatch(item, quantity(item.id));
-  analytics.track('add_to_cart', { slug: item.slug, channel: 'wholesale' });
+function onCardClick(item: WholesaleBestSellerDto, e: MouseEvent) {
+  if ((e.target as HTMLElement).closest('.add-btn')) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  openProduct(item.slug);
+}
+
+function imageUrl(item: WholesaleBestSellerDto) {
+  return optimizeCloudinaryImageUrl(watchPrimaryImage(item), 480);
 }
 </script>
 
@@ -41,50 +42,39 @@ function add(item: WholesaleBestSellerDto) {
       <h2 id="wholesale-best-title">{{ t('wholesaleCatalog.bestTitle') }}</h2>
       <p>{{ t('wholesaleCatalog.bestSubtitle') }}</p>
     </header>
-    <div class="best__track">
-      <article v-for="item in props.items" :key="item.id" class="best-card">
-        <NuxtLink :to="product(item.slug)" class="best-card__media">
-          <img
-            v-if="watchPrimaryImage(item)"
-            :src="watchPrimaryImage(item)!"
-            :alt="`${item.brand.name} ${item.model}`"
-            class="best-card__img best-card__img--front"
-          >
-          <img
-            v-if="watchSecondaryImage(item)"
-            :src="watchSecondaryImage(item)!"
-            alt=""
-            class="best-card__img best-card__img--back"
-          >
-          <span class="best-card__rank">#{{ item.rank }}</span>
-          <span class="best-card__badge">{{ badge(item) }}</span>
-        </NuxtLink>
-        <div class="best-card__body">
-          <p class="best-card__brand">{{ item.brand.name }}</p>
-          <h3>
-            <NuxtLink :to="product(item.slug)">{{ item.model }}</NuxtLink>
-          </h3>
-          <p v-if="item.reference" class="best-card__ref">Ref. {{ item.reference }}</p>
-          <p class="best-card__price">{{ formatCop(item.wholesalePrice ?? item.retailPrice) }}</p>
-          <p class="best-card__stock" :class="{ 'best-card__stock--low': item.stock <= 2 }">
-            {{ stockLabel(item.stock) }}
-          </p>
-          <div class="best-card__buy">
-            <label class="sr-only" :for="`qty-${item.id}`">{{ t('wholesaleCatalog.qty') }}</label>
-            <input
-              :id="`qty-${item.id}`"
-              class="best-card__qty"
-              type="number"
-              min="1"
-              :max="item.stock"
-              :value="quantity(item.id)"
-              @input="setQuantity(item.id, item.stock, Number(($event.target as HTMLInputElement).value))"
+    <div class="best__grid">
+      <article v-for="item in props.items" :key="item.id" class="products-card best-card">
+        <a :href="product(item.slug)" class="products-card__link" @click="onCardClick(item, $event)">
+          <div class="products-img">
+            <div class="products-img-badges">
+              <span class="badge-limited badge-limited--card">#{{ item.rank }} · {{ badge(item) }}</span>
+            </div>
+            <img
+              v-if="imageUrl(item)"
+              :src="imageUrl(item)!"
+              :alt="`${item.brand.name} ${item.model}`"
+              loading="lazy"
             >
-            <button type="button" class="best-card__add" @click="add(item)">
-              {{ t('wholesaleCatalog.add') }}
-            </button>
+            <div v-else class="watch-placeholder" />
           </div>
-        </div>
+          <div class="products-info">
+            <p class="products-tag">{{ item.brand.name }}</p>
+            <h3 class="products-name">{{ item.model }}</h3>
+            <div class="products-bottom">
+              <p class="products-price best-card__price">{{ formatCop(item.wholesalePrice ?? item.retailPrice) }}</p>
+              <span class="products-card__add-slot" aria-hidden="true" />
+            </div>
+          </div>
+        </a>
+        <button
+          type="button"
+          class="add-btn products-card__add"
+          :disabled="item.stock === 0"
+          :aria-label="t('wholesaleCatalog.add')"
+          @click="add(item, $event)"
+        >
+          +
+        </button>
       </article>
     </div>
   </section>
@@ -92,7 +82,7 @@ function add(item: WholesaleBestSellerDto) {
 
 <style scoped>
 .best {
-  margin-bottom: 28px;
+  padding: 0 60px 20px;
   min-width: 0;
 }
 
@@ -106,162 +96,79 @@ function add(item: WholesaleBestSellerDto) {
 .best__head p {
   margin-top: 4px;
   font-size: 13px;
-  color: rgba(20, 20, 20, 0.62);
+  color: var(--white-dim);
 }
 
-.best__track {
-  display: flex;
-  gap: 12px;
-  margin-top: 14px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 6px;
-}
-
-.best-card {
-  flex: 0 0 min(78vw, 240px);
-  scroll-snap-align: start;
-  min-width: 0;
-  background: #f7f1e6;
-  border: 1px solid rgba(200, 169, 110, 0.35);
-  display: flex;
-  flex-direction: column;
-}
-
-.best-card__media {
-  position: relative;
-  display: block;
-  aspect-ratio: 1;
-  background: #efe6d6;
-  overflow: hidden;
-}
-
-.best-card__img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: opacity 0.25s ease;
-}
-
-.best-card__img--back {
-  opacity: 0;
-}
-
-@media (hover: hover) and (min-width: 900px) {
-  .best-card__media:hover .best-card__img--front {
-    opacity: 0;
-  }
-
-  .best-card__media:hover .best-card__img--back {
-    opacity: 1;
-  }
-}
-
-.best-card__rank,
-.best-card__badge {
-  position: absolute;
-  top: 8px;
-  z-index: 1;
-  background: #1a1612;
-  color: #e6d3a3;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 4px 7px;
-}
-
-.best-card__rank { left: 8px; }
-.best-card__badge { right: 8px; }
-
-.best-card__body {
+.best__grid {
   display: grid;
-  gap: 4px;
-  padding: 10px 12px 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 12px;
 }
 
-.best-card__brand {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #9a7b45;
-}
-
-.best-card__body h3 {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-.best-card__body h3 a {
+.products-card__link {
+  display: block;
   color: inherit;
   text-decoration: none;
 }
 
-.best-card__ref,
-.best-card__stock {
-  font-size: 12px;
-  color: rgba(20, 20, 20, 0.55);
+.products-card__add-slot {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
 }
 
-.best-card__stock--low { color: #8a5a12; }
+.products-card__add {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
+}
 
 .best-card__price {
-  font-size: 15px;
-  color: #1a1612;
+  color: var(--gold, #c8a96e);
 }
 
-.best-card__buy {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.best-card__qty {
-  width: 58px;
-  border: 1px solid rgba(200, 169, 110, 0.45);
-  background: transparent;
-  padding: 8px;
-  font-size: 13px;
-}
-
-.best-card__add {
-  flex: 1;
-  border: none;
-  background: #1a1612;
-  color: #f3ead8;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  padding: 8px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  border: 0;
-}
-
-@media (min-width: 900px) {
-  .best__track {
-    display: grid;
+@media (max-width: 1200px) {
+  .best__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    overflow: visible;
+  }
+}
+
+@media (max-width: 992px) {
+  .best__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .best {
+    padding: 0 16px 16px;
   }
 
-  .best-card { flex: none; }
+  .best__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .products-card__add-slot {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+  }
+
+  .products-card__add {
+    right: 4px;
+    bottom: 6px;
+    width: 22px;
+    height: 22px;
+  }
 }
 
-@media (min-width: 1200px) {
-  .best__track {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+@media (max-width: 480px) {
+  .best {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }
 </style>

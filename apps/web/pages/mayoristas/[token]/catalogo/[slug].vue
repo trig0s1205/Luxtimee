@@ -9,8 +9,10 @@ const catalogApi = useCatalogData();
 const cart = useWholesaleCartStore();
 const analytics = useAnalytics();
 const { catalog: offers } = useWholesaleQuote();
+const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
 
 const slug = computed(() => String(route.params.slug));
+const qty = ref(1);
 
 const { data: watch, error } = await useAsyncData(
   'wholesale-product',
@@ -22,6 +24,8 @@ if (error.value) {
   throw createError({ statusCode: 404, message: 'Producto no encontrado' });
 }
 
+const selected = reactive<Record<string, number>>({});
+
 const displayPrice = computed(() => {
   const base = watch.value?.wholesalePrice ?? watch.value?.retailPrice ?? 0;
   const extras = offers.value?.extras ?? [];
@@ -29,7 +33,10 @@ const displayPrice = computed(() => {
   return base + extraTotal;
 });
 
-const selected = reactive<Record<string, number>>({});
+function setQty(next: number) {
+  const stock = watch.value?.stock ?? 1;
+  qty.value = Math.min(stock, Math.max(1, next));
+}
 
 function onExtraChange(extra: { extraId: string; quantity: number }) {
   selected[extra.extraId] = extra.quantity;
@@ -44,7 +51,7 @@ function addToCart() {
       name: extra.name,
       quantity: selected[extra.id] ?? 0,
     }));
-  cart.addFromWatch(watch.value, 1, picked);
+  cart.addFromWatch(watch.value, qty.value, picked);
   analytics.track('add_to_cart', { slug: watch.value.slug, channel: 'wholesale' });
 }
 
@@ -56,39 +63,122 @@ usePageSeo(() => ({
 </script>
 
 <template>
-  <div v-if="watch" class="mayoristas-page px-6 md:px-16 py-12 max-w-5xl mx-auto">
-    <NuxtLink :to="catalogPath" class="text-sm text-lux-gold">← Volver al catálogo mayorista</NuxtLink>
+  <div v-if="watch" class="product-page wholesale-product-page">
+    <NuxtLink :to="catalogPath" class="wholesale-product-back">← Volver al catálogo mayorista</NuxtLink>
 
-    <div class="grid md:grid-cols-2 gap-10 mt-8">
-      <img
-        v-if="watch.frontImageUrl"
-        :src="watch.frontImageUrl"
-        :alt="watch.model"
-        class="w-full aspect-square object-contain bg-lux-black-3 border border-lux-gold/15"
-      >
-
-      <div>
-        <p class="text-xs uppercase tracking-widest text-lux-white-dim">{{ watch.brand.name }}</p>
-        <h1 class="font-display text-4xl mt-2">{{ watch.model }}</h1>
-        <p class="text-sm text-lux-white-dim mt-2">{{ watch.movementType }} · Ref. {{ watch.reference || watch.slug }}</p>
-        <p class="text-lux-gold font-display text-3xl mt-6">{{ formatCop(displayPrice) }}</p>
-        <p class="text-xs text-lux-white-dim mt-2">Precio mayorista · Stock {{ watch.stock }}</p>
-        <WholesaleExtraPicker
-          class="mt-6"
-          :extras="offers?.extras ?? []"
-          :selected="Object.entries(selected).map(([extraId, quantity]) => ({ extraId, quantity }))"
-          @change="onExtraChange"
+    <div class="product-page-grid">
+      <div class="product-gallery-col">
+        <CatalogProductGallery
+          fluid
+          :front-url="watchPrimaryImage(watch)"
+          :back-url="watchSecondaryImage(watch)"
+          :alt="`${watch.brand.name} ${watch.model}`"
         />
+      </div>
 
-        <button type="button" class="btn-primary mt-8" :disabled="watch.stock === 0" @click="addToCart">
-          Agregar al carrito mayorista
-        </button>
+      <div class="product-info-col">
+        <div class="product-info-head">
+          <p class="products-tag">{{ watch.brand.name }}</p>
+          <h1 class="detail-title product-detail-title">{{ watch.model }}</h1>
+          <p class="detail-ref">{{ watch.movementType }} · Ref. {{ watch.reference || watch.slug }}</p>
+          <p class="detail-price product-detail-price">{{ formatCop(displayPrice) }}</p>
+          <p class="product-stock-note">Precio mayorista · Stock {{ watch.stock }}</p>
+          <p
+            v-if="watch.wholesalePrice && watch.wholesalePrice !== watch.retailPrice"
+            class="wholesale-retail-note"
+          >
+            P.V.P.: {{ formatCop(watch.retailPrice) }}
+          </p>
+
+          <WholesaleExtraPicker
+            class="wholesale-product-extras"
+            :extras="offers?.extras ?? []"
+            :selected="Object.entries(selected).map(([extraId, quantity]) => ({ extraId, quantity }))"
+            @change="onExtraChange"
+          />
+
+          <div class="detail-actions detail-actions--desktop">
+            <div class="detail-qty" role="group" aria-label="Cantidad">
+              <button type="button" class="detail-qty__btn" aria-label="Quitar" @click="setQty(qty - 1)">−</button>
+              <span class="detail-qty__value">{{ qty }}</span>
+              <button type="button" class="detail-qty__btn" aria-label="Sumar" @click="setQty(qty + 1)">+</button>
+            </div>
+            <button type="button" class="btn-add-to-cart" :disabled="watch.stock === 0" @click="addToCart">
+              Agregar al carrito mayorista
+            </button>
+          </div>
+        </div>
+
+        <section v-if="watch.description" class="wholesale-product-desc">
+          <h2>Descripción</h2>
+          <p>{{ watch.description }}</p>
+        </section>
       </div>
     </div>
 
-    <section v-if="watch.description" class="mt-12 text-lux-white-dim leading-relaxed">
-      <h2 class="font-display text-2xl text-lux-white mb-4">Descripción</h2>
-      <p>{{ watch.description }}</p>
-    </section>
+    <div class="detail-sticky-bar wholesale-product-sticky">
+      <div class="detail-qty" role="group" aria-label="Cantidad">
+        <button type="button" class="detail-qty__btn" aria-label="Quitar" @click="setQty(qty - 1)">−</button>
+        <span class="detail-qty__value">{{ qty }}</span>
+        <button type="button" class="detail-qty__btn" aria-label="Sumar" @click="setQty(qty + 1)">+</button>
+      </div>
+      <button type="button" class="btn-add-to-cart" :disabled="watch.stock === 0" @click="addToCart">
+        Agregar
+      </button>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.wholesale-product-back {
+  display: inline-flex;
+  margin-bottom: 16px;
+  color: var(--gold);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.wholesale-retail-note,
+.product-stock-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--white-dim);
+}
+
+.wholesale-product-extras {
+  margin: 16px 0;
+  text-align: left;
+}
+
+.wholesale-product-desc {
+  margin-top: 24px;
+  text-align: left;
+  color: var(--white-dim);
+  line-height: 1.6;
+}
+
+.wholesale-product-desc h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+
+.wholesale-product-sticky {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .wholesale-product-page {
+    padding-bottom: 96px;
+  }
+
+  .detail-actions--desktop {
+    display: none;
+  }
+
+  .wholesale-product-sticky {
+    display: flex;
+  }
+}
+</style>

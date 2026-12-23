@@ -131,6 +131,7 @@ function addToCart() {
     <div class="product-page-grid">
       <div class="product-gallery-col">
         <CatalogProductGallery
+          fluid
           :front-url="watchPrimaryImage(watch)"
           :back-url="watchSecondaryImage(watch)"
           :alt="`${watch.brand.name} ${watch.model}`"
