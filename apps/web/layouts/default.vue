@@ -14,6 +14,7 @@
     <LayoutCartDrawer />
     <LayoutStockNotice />
     <CatalogProductDetailModal />
+    <CatalogWholesaleProductModal />
     <ClientOnly>
       <LazyStorefrontSocialProofToast />
     </ClientOnly>

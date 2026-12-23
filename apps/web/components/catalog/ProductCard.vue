@@ -73,6 +73,7 @@ function onCardClick(e: MouseEvent) {
   if ((e.target as HTMLElement).closest('.add-btn')) return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();
+  e.stopPropagation();
   openProduct(props.watch.slug);
   emit('select', props.watch);
 }
@@ -99,8 +100,8 @@ function onAdd(e: Event) {
     :class="{ visible: revealed }"
     :style="delay != null && !revealed ? { transitionDelay: `${delay}s` } : undefined"
   >
-    <NuxtLink
-      :to="`/producto/${watch.slug}`"
+    <a
+      :href="`/producto/${watch.slug}`"
       class="products-card__link"
       @click="onCardClick"
     >
@@ -133,7 +134,7 @@ function onAdd(e: Event) {
         <span class="products-card__add-slot" aria-hidden="true" />
       </div>
     </div>
-    </NuxtLink>
+    </a>
     <button type="button" class="add-btn products-card__add" :aria-label="t('product.add')" @click="onAdd">+</button>
   </article>
 </template>

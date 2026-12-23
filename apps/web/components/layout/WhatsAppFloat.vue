@@ -16,9 +16,17 @@ const route = useRoute();
 const { buildUrl, loadSettings, hasWhatsApp, openChat } = useWhatsApp();
 
 const hiddenPrefixes = ['/admin', '/certificado', '/checkout'];
+const { open: retailModalOpen } = useProductModal();
+const { open: wholesaleModalOpen } = useWholesaleProductModal();
+
+const onWholesaleProduct = computed(() => /^\/mayoristas\/[^/]+\/catalogo\/[^/]+/.test(route.path));
 
 const visible = computed(
-  () => !hiddenPrefixes.some((prefix) => route.path.startsWith(prefix)) && hasWhatsApp.value,
+  () => !hiddenPrefixes.some((prefix) => route.path.startsWith(prefix))
+    && hasWhatsApp.value
+    && !retailModalOpen.value
+    && !wholesaleModalOpen.value
+    && !onWholesaleProduct.value,
 );
 
 const onWholesale = computed(() => route.path.startsWith('/mayoristas'));
