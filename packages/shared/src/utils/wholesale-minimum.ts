@@ -19,6 +19,6 @@ export function wholesaleUnitsMissing(unitCount: number): number {
 
 export function wholesaleMinimumCheckoutMessage(unitCount: number): string {
   const missing = wholesaleUnitsMissing(unitCount);
-  const unitWord = missing === 1 ? 'unidad' : 'unidades';
-  return `El pedido mayorista requiere mínimo ${WHOLESALE_MIN_UNITS} unidades. Te faltan ${missing} ${unitWord}.`;
+  const missingLabel = missing === 1 ? 'Te falta 1 unidad' : `Te faltan ${missing} unidades`;
+  return `El pedido mayorista requiere mínimo ${WHOLESALE_MIN_UNITS} unidades. ${missingLabel}.`;
 }

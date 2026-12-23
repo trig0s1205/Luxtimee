@@ -24,7 +24,7 @@ test('el mensaje indica cuántas unidades faltan', () => {
   );
   assert.equal(
     wholesaleMinimumCheckoutMessage(3),
-    'El pedido mayorista requiere mínimo 4 unidades. Te faltan 1 unidad.',
+    'El pedido mayorista requiere mínimo 4 unidades. Te falta 1 unidad.',
   );
 });
 
