@@ -67,6 +67,11 @@
   color: rgba(90, 90, 90, 0.75);
 }
 
+[data-theme='light'] .admin-shell button.admin-nav-section-label:hover,
+[data-theme='light'] .admin-shell button.admin-nav-section-label:focus-visible {
+  color: rgba(140, 110, 50, 0.95);
+}
+
 [data-theme='light'] .admin-shell .admin-topbar {
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.97), rgba(245, 242, 235, 0.92));
   border-bottom: 1px solid rgba(20, 20, 20, 0.08);

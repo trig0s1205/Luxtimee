@@ -158,8 +158,18 @@ function onNavigate() {
     </div>
 
     <template v-else>
-      <div class="admin-nav-section">
-        <button type="button" class="admin-nav-section-label" @click="sectionOpen.panel = !sectionOpen.panel">Panel</button>
+      <div class="admin-nav-section" :class="{ 'is-open': sectionOpen.panel }">
+        <button
+          type="button"
+          class="admin-nav-section-label"
+          :aria-expanded="sectionOpen.panel"
+          @click="sectionOpen.panel = !sectionOpen.panel"
+        >
+          Panel
+          <svg class="admin-nav-section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <div v-show="sectionOpen.panel">
         <NuxtLink
           v-for="link in visibleDashboardLinks"
@@ -178,8 +188,18 @@ function onNavigate() {
         </div>
       </div>
 
-      <div class="admin-nav-section">
-        <button type="button" class="admin-nav-section-label" @click="sectionOpen.pos = !sectionOpen.pos">Tienda física (POS)</button>
+      <div class="admin-nav-section" :class="{ 'is-open': sectionOpen.pos }">
+        <button
+          type="button"
+          class="admin-nav-section-label"
+          :aria-expanded="sectionOpen.pos"
+          @click="sectionOpen.pos = !sectionOpen.pos"
+        >
+          Tienda física (POS)
+          <svg class="admin-nav-section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <div v-show="sectionOpen.pos">
         <NuxtLink
           v-for="link in localLinks"
@@ -199,8 +219,18 @@ function onNavigate() {
         </div>
       </div>
 
-      <div class="admin-nav-section">
-        <button type="button" class="admin-nav-section-label" @click="sectionOpen.web = !sectionOpen.web">Tienda Web</button>
+      <div class="admin-nav-section" :class="{ 'is-open': sectionOpen.web }">
+        <button
+          type="button"
+          class="admin-nav-section-label"
+          :aria-expanded="sectionOpen.web"
+          @click="sectionOpen.web = !sectionOpen.web"
+        >
+          Tienda Web
+          <svg class="admin-nav-section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <div v-show="sectionOpen.web">
         <div class="admin-nav-dropdown" :class="{ 'is-open': prePedidosOpen }">
           <button
@@ -279,8 +309,18 @@ function onNavigate() {
         </div>
       </div>
 
-      <div class="admin-nav-section">
-        <button type="button" class="admin-nav-section-label" @click="sectionOpen.catalog = !sectionOpen.catalog">Catálogo e Inventario</button>
+      <div class="admin-nav-section" :class="{ 'is-open': sectionOpen.catalog }">
+        <button
+          type="button"
+          class="admin-nav-section-label"
+          :aria-expanded="sectionOpen.catalog"
+          @click="sectionOpen.catalog = !sectionOpen.catalog"
+        >
+          Catálogo e Inventario
+          <svg class="admin-nav-section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <div v-show="sectionOpen.catalog">
         <NuxtLink
           v-for="link in visibleLinks(linksBeforePedidos)"
@@ -296,8 +336,18 @@ function onNavigate() {
         </div>
       </div>
 
-      <div class="admin-nav-section">
-        <button type="button" class="admin-nav-section-label" @click="sectionOpen.finance = !sectionOpen.finance">Finanzas y Operación</button>
+      <div class="admin-nav-section" :class="{ 'is-open': sectionOpen.finance }">
+        <button
+          type="button"
+          class="admin-nav-section-label"
+          :aria-expanded="sectionOpen.finance"
+          @click="sectionOpen.finance = !sectionOpen.finance"
+        >
+          Finanzas y Operación
+          <svg class="admin-nav-section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <div v-show="sectionOpen.finance">
         <NuxtLink
           to="/admin/gastos"
