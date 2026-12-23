@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import type { WholesaleBestSellerDto } from '@luxtime/shared';
+import type { WatchPublicDto, WholesaleBestSellerDto } from '@luxtime/shared';
 import { CATALOG_PAGE_SIZE, catalogRange, catalogTotalPages, parseCatalogPage } from '~/utils/catalog-pagination';
 
 definePageMeta({ middleware: ['wholesale'] });
+
+type CollectionPill = {
+  key: string;
+  label: string;
+  kind: 'all' | 'brand' | 'category';
+  slug?: string;
+};
 
 const { t } = useLocale();
 const route = useRoute();
@@ -10,6 +17,7 @@ const router = useRouter();
 const catalog = useCatalogData();
 const cart = useWholesaleCartStore();
 const { session, logout, fetchSession } = useWholesaleSession();
+const { goBack } = useStorefrontBack();
 
 async function onLogout() {
   await logout();
@@ -20,6 +28,7 @@ const searchInput = ref('');
 const searchQuery = ref('');
 const page = ref(parseCatalogPage(route.query.page));
 const sort = ref<'newest' | 'best_sellers'>('newest');
+const collection = ref('all');
 let searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
 function pageQuery(next: number) {
@@ -49,7 +58,43 @@ function clearSearch() {
   resetPage();
 }
 
-const wholesaleKey = computed(() => `wholesale-catalog-${searchQuery.value}-${page.value}-${sort.value}`);
+const { data: facetData } = await useAsyncData(
+  'wholesale-catalog-facets',
+  () => catalog.listWholesaleCatalog({
+    page: 1,
+    limit: 200,
+    available: 'true',
+    sort: 'newest',
+  }),
+  { server: false },
+);
+
+const catalogTotal = computed(() => facetData.value?.total ?? 0);
+
+const pills = computed<CollectionPill[]>(() => {
+  const items = facetData.value?.data ?? [];
+  const brands = new Map<string, string>();
+  const categories = new Map<string, string>();
+  for (const watch of items) {
+    if (watch.brand?.slug) brands.set(watch.brand.slug, watch.brand.name);
+    if (watch.category?.slug) categories.set(watch.category.slug, watch.category.name);
+  }
+  const next: CollectionPill[] = [{ key: 'all', label: `TODOS (${catalogTotal.value})`, kind: 'all' }];
+  for (const [slug, name] of brands) {
+    next.push({ key: `brand:${slug}`, label: name, kind: 'brand', slug });
+  }
+  for (const [slug, name] of categories) {
+    if ([...brands.values()].some((brand) => brand.toLowerCase() === name.toLowerCase())) continue;
+    next.push({ key: `category:${slug}`, label: name, kind: 'category', slug });
+  }
+  return next;
+});
+
+const selectedPill = computed(() => pills.value.find((pill) => pill.key === collection.value) ?? pills.value[0]);
+
+const wholesaleKey = computed(() =>
+  `wholesale-catalog-${searchQuery.value}-${page.value}-${sort.value}-${collection.value}`,
+);
 
 const { data, pending, refresh, error } = await useAsyncData(
   wholesaleKey,
@@ -59,6 +104,8 @@ const { data, pending, refresh, error } = await useAsyncData(
     sort: sort.value,
     available: 'true',
     search: searchQuery.value.trim() || undefined,
+    brand: selectedPill.value?.kind === 'brand' ? selectedPill.value.slug : undefined,
+    category: selectedPill.value?.kind === 'category' ? selectedPill.value.slug : undefined,
   }),
   { server: false, watch: [wholesaleKey] },
 );
@@ -72,20 +119,32 @@ const {
   { server: false, default: () => [] as WholesaleBestSellerDto[] },
 );
 
-const bestSellers = computed(() => bestData.value ?? []);
 const watches = computed(() => data.value?.data ?? []);
 const total = computed(() => data.value?.total ?? 0);
+const availableCount = computed(() => catalogTotal.value || total.value);
 const totalPages = computed(() => catalogTotalPages(total.value));
 const range = computed(() => catalogRange(page.value, total.value));
 const rangeLabel = computed(() => `Mostrando ${range.value.start}–${range.value.end} de ${range.value.total} relojes`);
-const MOBILE_COLS_PER_ROW = 3;
-const mobileWatchRows = computed(() => {
-  const rows: typeof watches.value[] = [];
-  for (let i = 0; i < watches.value.length; i += MOBILE_COLS_PER_ROW) {
-    rows.push(watches.value.slice(i, i + MOBILE_COLS_PER_ROW));
-  }
-  return rows;
+const filtersActive = computed(() => !!searchQuery.value.trim() || collection.value !== 'all');
+
+function asBestSeller(watch: WatchPublicDto, rank: number): WholesaleBestSellerDto {
+  return {
+    ...watch,
+    rank,
+    popularity: rank === 1 ? 'top1' : rank <= 10 ? 'top10' : 'popular',
+  };
+}
+
+const bestSellers = computed<WholesaleBestSellerDto[]>(() => {
+  const ranked = (bestData.value ?? []).filter((item) => item.stock > 0);
+  if (ranked.length) return ranked.slice(0, 3);
+  return (facetData.value?.data ?? [])
+    .filter((item) => item.stock > 0)
+    .slice(0, 3)
+    .map((item, index) => asBestSeller(item, index + 1));
 });
+
+const showBestSellers = computed(() => !filtersActive.value && bestSellers.value.length > 0);
 
 useLiveRefresh(() => refresh(), { intervalMs: 0 });
 
@@ -99,6 +158,12 @@ function goToPage(next: number) {
   if (safe === page.value) return;
   page.value = safe;
   void router.push({ query: pageQuery(safe) });
+}
+
+function selectCollection(key: string) {
+  if (collection.value === key) return;
+  collection.value = key;
+  resetPage();
 }
 
 watch(() => route.query.page, (raw) => {
@@ -123,153 +188,107 @@ watch(data, (result) => {
     void router.replace({ query: pageQuery(last) });
   }
 });
-
 </script>
 
 <template>
-  <div class="catalog-page wholesale-catalog-page">
-    <section class="catalog-hero wholesale-catalog-hero">
-      <p class="section-label">Acceso privado</p>
-      <h1>Catálogo mayorista</h1>
-      <p class="hero-tags" style="opacity:1;animation:none;margin-top:12px">
-        Mín. 4 unidades · Precios mayorista
-        <template v-if="!pending"> · {{ total }} relojes</template>
-      </p>
-      <p v-if="session" class="wholesale-catalog-hero__session">
-        {{ session.name }}<template v-if="session.email"> · {{ session.email }}</template>
-      </p>
-    </section>
-
-    <div class="catalog-mobile-bar">
-      <label class="wholesale-sort-mobile">
-        <span class="sr-only">{{ t('wholesaleCatalog.sortLabel') }}</span>
-        <select v-model="sort" class="catalog-select" @change="resetPage">
-          <option value="newest">{{ t('wholesaleCatalog.sortNewest') }}</option>
-          <option value="best_sellers">{{ t('wholesaleCatalog.sortBest') }}</option>
-        </select>
-      </label>
-      <button type="button" class="wholesale-logout-mobile" @click="onLogout">
-        Salir
+  <div class="ws-page">
+    <header class="ws-hero">
+      <button type="button" class="ws-hero__back" @click="goBack">
+        &lt; VOLVER
       </button>
-      <div class="catalog-mobile-search-wrap">
-        <svg class="catalog-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3-3" />
-        </svg>
-        <input
-          v-model="searchInput"
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          class="catalog-search-input"
-          placeholder="Buscar marca, modelo o SKU"
-          @input="onSearchInput"
-        >
-        <button
-          v-if="searchInput"
-          type="button"
-          class="catalog-search-clear"
-          aria-label="Limpiar búsqueda"
-          @click="clearSearch"
-        >
-          ×
-        </button>
+      <div class="ws-hero__center">
+        <p class="ws-hero__eyebrow">Acceso privado</p>
+        <h1>Catálogo mayorista</h1>
+        <p class="ws-hero__meta">
+          Mín. 4 unidades · Precios mayorista
+          <template v-if="availableCount"> · {{ availableCount }} relojes disponibles</template>
+        </p>
+        <p v-if="session" class="ws-hero__session">
+          {{ session.name }}<template v-if="session.email"> · {{ session.email }}</template>
+        </p>
       </div>
-    </div>
+      <p class="ws-hero__status">• Mayoristas Luxtimee</p>
+    </header>
 
-    <div class="catalog-filter-container catalog-filter-desktop wholesale-filter-desktop">
-      <div class="catalog-filters-row">
-        <div class="catalog-field" :class="{ 'is-active': sort !== 'newest' }">
-          <select v-model="sort" class="catalog-select" @change="resetPage">
+    <div class="ws-toolbar">
+      <div class="ws-toolbar__left">
+        <label class="ws-sort">
+          <span class="sr-only">{{ t('wholesaleCatalog.sortLabel') }}</span>
+          <select v-model="sort" @change="resetPage">
             <option value="newest">{{ t('wholesaleCatalog.sortNewest') }}</option>
             <option value="best_sellers">{{ t('wholesaleCatalog.sortBest') }}</option>
           </select>
-          <svg class="catalog-field-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
+        </label>
+        <div class="ws-pills" role="tablist" aria-label="Colecciones">
+          <button
+            v-for="pill in pills"
+            :key="pill.key"
+            type="button"
+            class="ws-pill"
+            :class="{ 'ws-pill--active': collection === pill.key }"
+            @click="selectCollection(pill.key)"
+          >
+            {{ pill.label }}
+          </button>
         </div>
       </div>
-      <div class="catalog-search-field">
-        <svg class="catalog-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3-3" />
-        </svg>
-        <input
-          v-model="searchInput"
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          class="catalog-search-input"
-          placeholder="Buscar marca, modelo o SKU"
-          @input="onSearchInput"
-        >
-        <button
-          v-if="searchInput"
-          type="button"
-          class="catalog-search-clear"
-          aria-label="Limpiar búsqueda"
-          @click="clearSearch"
-        >
-          ×
+      <div class="ws-toolbar__right">
+        <div class="ws-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3-3" />
+          </svg>
+          <input
+            v-model="searchInput"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            placeholder="Buscar marca, modelo o SKU"
+            @input="onSearchInput"
+          >
+          <button
+            v-if="searchInput"
+            type="button"
+            class="ws-search__clear"
+            aria-label="Limpiar búsqueda"
+            @click="clearSearch"
+          >
+            ×
+          </button>
+        </div>
+        <button type="button" class="ws-logout" @click="onLogout">
+          Cerrar acceso
         </button>
       </div>
-      <button type="button" class="wholesale-catalog-logout" @click="onLogout">
-        Cerrar acceso
-      </button>
     </div>
 
-    <div v-if="bestPending" class="best-skeleton" aria-hidden="true">
-      <span /><span /><span /><span /><span /><span />
+    <div v-if="bestPending && !filtersActive" class="best-skeleton" aria-hidden="true">
+      <span /><span /><span />
     </div>
-    <WholesaleBestSellers v-else :items="bestSellers" />
+    <WholesaleBestSellers v-else-if="showBestSellers" :items="bestSellers" />
 
-    <section id="wholesale-grid" class="catalog-section">
-      <p v-if="!pending && total > 0" class="catalog-range">{{ rangeLabel }}</p>
+    <section id="wholesale-grid" class="ws-collection">
+      <header class="ws-collection__head">
+        <h2>Colección completa</h2>
+        <p v-if="!pending && total > 0">{{ rangeLabel }}</p>
+      </header>
 
-      <div v-if="pending" class="catalog-skeleton-wrap" aria-hidden="true">
-        <div class="catalog-skeleton-grid catalog-skeleton-grid--desktop">
-          <div v-for="i in 6" :key="i" class="catalog-skeleton-card" />
-        </div>
-        <div class="catalog-skeleton-mobile">
-          <div v-for="r in 4" :key="r" class="catalog-skeleton-mobile-row">
-            <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
-            <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
-            <div class="catalog-skeleton-card catalog-skeleton-card--peek" />
-          </div>
-        </div>
+      <div v-if="pending" class="ws-grid" aria-hidden="true">
+        <div v-for="i in 10" :key="i" class="ws-skeleton" />
       </div>
 
-      <p v-else-if="error" class="wholesale-catalog__status">No se pudo cargar el catálogo. Intenta de nuevo.</p>
+      <p v-else-if="error" class="ws-status">No se pudo cargar el catálogo. Intenta de nuevo.</p>
 
-      <template v-else-if="watches.length">
-        <div class="catalog-grid catalog-grid--desktop">
-          <CatalogWholesaleWatchCard
-            v-for="watch in watches"
-            :key="watch.id"
-            :watch="watch"
-            compact
-          />
-        </div>
-        <div class="catalog-mobile-rows">
-          <div
-            v-for="(row, rowIndex) in mobileWatchRows"
-            :key="`row-${rowIndex}`"
-            class="catalog-mobile-row"
-          >
-            <div class="catalog-mobile-row__track">
-              <div
-                v-for="watch in row"
-                :key="watch.id"
-                class="catalog-mobile-row__item"
-              >
-                <CatalogWholesaleWatchCard :watch="watch" compact />
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
+      <div v-else-if="watches.length" class="ws-grid">
+        <CatalogWholesaleWatchCard
+          v-for="watch in watches"
+          :key="watch.id"
+          :watch="watch"
+          compact
+        />
+      </div>
 
-      <p v-else class="wholesale-catalog__status">No hay relojes disponibles.</p>
+      <p v-else class="ws-status">No hay relojes disponibles.</p>
 
       <UiPagination
         :page="page"
@@ -283,137 +302,255 @@ watch(data, (result) => {
 </template>
 
 <style scoped>
-.wholesale-catalog-page {
+.ws-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 20px 56px;
   overflow-x: clip;
+  background: #faf8f4;
 }
 
-.catalog-range {
-  margin: 0 0 18px;
+.ws-hero {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 16px;
+  padding: 8px 0 22px;
+}
+
+.ws-hero__back {
+  justify-self: start;
+  border: none;
+  background: transparent;
+  color: rgba(31, 29, 26, 0.55);
   font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ws-hero__center {
+  text-align: center;
+}
+
+.ws-hero__eyebrow,
+.ws-hero__status,
+.ws-hero__meta {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ws-hero__eyebrow {
+  color: #8b6b3e;
+}
+
+.ws-hero h1 {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.4vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  color: #1f1d1a;
+}
+
+.ws-hero__meta {
+  margin-top: 10px;
+  color: rgba(31, 29, 26, 0.55);
+}
+
+.ws-hero__session {
+  margin-top: 6px;
   font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--white-dim);
+  color: rgba(31, 29, 26, 0.45);
 }
 
-.catalog-mobile-bar {
-  display: none;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px 20px;
-  background: var(--black);
+.ws-hero__status {
+  justify-self: end;
+  color: #8b6b3e;
 }
 
-.catalog-mobile-search-wrap {
-  position: relative;
-  flex: 1;
-  min-width: 0;
+.ws-toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #e5dfd5;
+  border-bottom: 1px solid #e5dfd5;
 }
 
-.catalog-mobile-search-wrap .catalog-search-input {
-  width: 100%;
-}
-
-.catalog-skeleton-mobile {
-  display: none;
-}
-
-.catalog-skeleton-grid--desktop {
-  display: grid;
-}
-
-.catalog-skeleton-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.catalog-skeleton-card {
-  aspect-ratio: 3 / 4;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.09) 50%,
-    rgba(255, 255, 255, 0.04) 100%
-  );
-  background-size: 200% 100%;
-  animation: catalog-shimmer 1.2s ease-in-out infinite;
-}
-
-@keyframes catalog-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-.wholesale-catalog-hero {
-  padding: 96px 60px 16px;
-}
-
-.wholesale-catalog-hero h1 {
-  font-size: clamp(28px, 4vw, 44px);
-  margin-bottom: 8px;
-}
-
-.wholesale-catalog-hero__session {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--white-dim);
-}
-
-.wholesale-filter-desktop {
+.ws-toolbar__left,
+.ws-toolbar__right {
+  display: flex;
   align-items: center;
-  padding-bottom: 16px;
+  gap: 10px;
+  min-width: 0;
 }
 
-.wholesale-catalog-logout,
-.wholesale-logout-mobile {
-  flex-shrink: 0;
-  height: 44px;
-  padding: 0 14px;
-  border: 1px solid rgba(200, 169, 110, 0.3);
-  background: transparent;
-  color: var(--white-dim);
-  font-size: 10px;
+.ws-toolbar__left {
+  flex: 1;
+}
+
+.ws-sort select,
+.ws-pill,
+.ws-logout,
+.ws-search input {
+  height: 38px;
+  border: 1px solid #e5dfd5;
+  background: #faf8f4;
+  color: #1f1d1a;
+  font-family: var(--font-body);
+}
+
+.ws-sort select {
+  appearance: none;
+  padding: 0 28px 0 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background-image: linear-gradient(45deg, transparent 50%, #1f1d1a 50%), linear-gradient(135deg, #1f1d1a 50%, transparent 50%);
+  background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.ws-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ws-pill {
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
-.wholesale-sort-mobile {
-  flex: 1;
-  min-width: 0;
+.ws-pill--active {
+  background: #8b6b3e;
+  border-color: #8b6b3e;
+  color: #faf8f4;
 }
 
-.wholesale-sort-mobile .catalog-select {
+.ws-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 280px;
+}
+
+.ws-search svg {
+  position: absolute;
+  left: 12px;
+  width: 15px;
+  height: 15px;
+  color: rgba(31, 29, 26, 0.45);
+}
+
+.ws-search input {
   width: 100%;
-  height: 44px;
+  padding: 0 32px 0 34px;
+  border-radius: 999px;
+  font-size: 13px;
+  outline: none;
+}
+
+.ws-search__clear {
+  position: absolute;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: rgba(31, 29, 26, 0.45);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.ws-logout {
+  flex-shrink: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ws-collection {
+  padding: 28px 0 0;
+}
+
+.ws-collection__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ws-collection__head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 400;
+  color: #1f1d1a;
+}
+
+.ws-collection__head p,
+.ws-status {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(31, 29, 26, 0.5);
+}
+
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ws-skeleton,
+.best-skeleton span {
+  display: block;
+  background: linear-gradient(90deg, #f3efe8 25%, #ebe4d8 50%, #f3efe8 75%);
+  background-size: 200% 100%;
+  animation: ws-shimmer 1.2s infinite;
+}
+
+.ws-skeleton {
+  aspect-ratio: 3 / 4;
+  border: 1px solid #e5dfd5;
 }
 
 .best-skeleton {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 0 16px 16px;
+  grid-template-columns: 7fr 5fr;
+  gap: 16px;
+  padding-top: 28px;
 }
 
 .best-skeleton span {
-  display: block;
-  aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
-  background-size: 200% 100%;
-  animation: best-shimmer 1.2s infinite;
+  min-height: 180px;
+  border: 1px solid #e5dfd5;
 }
 
-@keyframes best-shimmer {
+.best-skeleton span:first-child {
+  min-height: 340px;
+}
+
+@keyframes ws-shimmer {
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
 }
 
-.wholesale-catalog__status {
+.ws-status {
   padding: 28px 0;
-  font-size: 13px;
-  color: var(--white-dim);
 }
 
 .sr-only {
@@ -428,63 +565,64 @@ watch(data, (result) => {
 }
 
 @media (min-width: 768px) {
-  .best-skeleton {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 2px;
-    padding: 0 60px 20px;
+  .ws-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 767px) {
-  .wholesale-catalog-hero {
-    padding: 72px 16px 12px;
+@media (min-width: 1024px) {
+  .ws-page {
+    padding: 16px 32px 64px;
   }
 
-  .wholesale-filter-desktop {
-    display: none !important;
+  .ws-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ws-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ws-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
   }
 
-  .catalog-mobile-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 0 12px 16px;
+  .ws-hero__back,
+  .ws-hero__status {
+    justify-self: center;
   }
 
-  .catalog-mobile-search-wrap {
-    flex: 1 1 100%;
-  }
-
-  .catalog-search-input {
-    height: 44px;
-    font-size: 16px;
-  }
-
-  .catalog-skeleton-grid--desktop {
-    display: none;
-  }
-
-  .catalog-skeleton-mobile {
-    display: flex;
+  .ws-toolbar {
     flex-direction: column;
-    gap: 6px;
+    align-items: stretch;
   }
 
-  .catalog-skeleton-mobile-row {
-    display: flex;
-    gap: 6px;
+  .ws-toolbar__left,
+  .ws-toolbar__right {
+    flex-wrap: wrap;
+    width: 100%;
   }
 
-  .catalog-skeleton-card--peek {
-    flex: 1 1 0;
+  .ws-search {
+    flex: 1 1 100%;
     min-width: 0;
   }
-}
 
-@media (min-width: 768px) {
-  .catalog-mobile-bar {
-    display: none;
+  .ws-collection__head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .best-skeleton {
+    grid-template-columns: 1fr;
   }
 }
 </style>
