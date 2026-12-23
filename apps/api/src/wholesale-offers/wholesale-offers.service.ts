@@ -43,31 +43,19 @@ export class WholesaleOffersService {
 
   async getPublicCatalog(): Promise<WholesaleOfferCatalog> {
     const now = new Date();
-    const [extras, packages] = await Promise.all([
-      this.prisma.wholesaleExtra.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      }),
-      this.prisma.wholesalePackage.findMany({
-        where: {
-          isActive: true,
-          AND: [
-            { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-            { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
-          ],
-        },
-        include: { watches: { select: { watchId: true } } },
-        orderBy: { minQuantity: 'asc' },
-      }),
-    ]);
+    const packages = await this.prisma.wholesalePackage.findMany({
+      where: {
+        isActive: true,
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        ],
+      },
+      include: { watches: { select: { watchId: true } } },
+      orderBy: { minQuantity: 'asc' },
+    });
     return {
-      extras: extras
-        .filter((extra) => !isPackagingExtraName(extra.name))
-        .map((extra) => ({
-          id: extra.id,
-          name: extra.name,
-          price: extra.price,
-        })),
+      extras: [],
       packages: packages.map((pkg) => ({
         id: pkg.id,
         name: pkg.name,
@@ -88,12 +76,9 @@ export class WholesaleOffersService {
   }
 
   async quoteLines(lines: WholesaleQuoteInputLine[]) {
-    const [catalog, extras] = await Promise.all([
-      this.getPublicCatalog(),
-      this.extrasForPricing(),
-    ]);
+    const catalog = await this.getPublicCatalog();
     try {
-      return quoteWholesaleCart(lines, extras, catalog.packages);
+      return quoteWholesaleCart(lines, [], catalog.packages);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'No se pudo cotizar el pedido';
       throw new BadRequestException(message);

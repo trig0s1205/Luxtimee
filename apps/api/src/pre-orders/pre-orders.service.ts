@@ -62,6 +62,7 @@ import {
 } from '../integrations/customer-whatsapp';
 import { assertWholesaleMinimumUnits } from './wholesale-minimum';
 import {
+  hasSubmittedPaidExtras,
   mergePreOrderItems,
   parseExtrasSnapshot,
   repricePreservedWholesaleLine,
@@ -502,6 +503,11 @@ export class PreOrdersService {
     if (!dto.consentAccepted) {
       throw new BadRequestException(
         'Debe aceptar términos y política de datos',
+      );
+    }
+    if (hasSubmittedPaidExtras(dto.items)) {
+      throw new BadRequestException(
+        'No se pueden agregar cajas, pilas ni paños extra al pedido',
       );
     }
     let channel: 'retail' | 'wholesale' = 'retail';

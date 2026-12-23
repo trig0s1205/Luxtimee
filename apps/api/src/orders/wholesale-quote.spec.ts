@@ -42,7 +42,7 @@ describe('quoteWholesaleCart', () => {
     expect(quote.lines[0].lineTotal).toBe(100000);
   });
 
-  it('suma extras que no son empaque', () => {
+  it('ignora extras pagados como pila o paño', () => {
     const quote = quoteWholesaleCart(
       [{
         watchId: 'w1',
@@ -53,11 +53,12 @@ describe('quoteWholesaleCart', () => {
       extras,
       packages,
     );
-    expect(quote.lines[0].unitPrice).toBe(52000);
-    expect(quote.lines[0].lineTotal).toBe(104000);
+    expect(quote.lines[0].extras).toEqual([]);
+    expect(quote.lines[0].unitPrice).toBe(50000);
+    expect(quote.lines[0].lineTotal).toBe(100000);
   });
 
-  it('aplica el paquete más barato al llegar a la cantidad y suma extras encima', () => {
+  it('aplica el paquete más barato al llegar a la cantidad sin sumar extras', () => {
     const quote = quoteWholesaleCart(
       [{
         watchId: 'w1',
@@ -78,8 +79,8 @@ describe('quoteWholesaleCart', () => {
       ],
     );
     expect(quote.lines[0].packageName).toBe('10 relojes');
-    expect(quote.lines[0].unitPrice).toBe(42000);
-    expect(quote.subtotal).toBe(420000);
+    expect(quote.lines[0].unitPrice).toBe(40000);
+    expect(quote.subtotal).toBe(400000);
   });
 
   it('un paquete de modelos no cubre otros relojes', () => {
@@ -95,7 +96,7 @@ describe('quoteWholesaleCart', () => {
     expect(quote.lines[1].packageId).toBeNull();
   });
 
-  it('suma el mismo extra repetido en la línea', () => {
+  it('ignora extras repetidos o desconocidos del carrito viejo', () => {
     const quote = quoteWholesaleCart(
       [
         {
@@ -105,45 +106,14 @@ describe('quoteWholesaleCart', () => {
           extras: [
             { extraId: 'pila', quantity: 1 },
             { extraId: 'pila', quantity: 1 },
+            { extraId: 'no', quantity: 1 },
           ],
         },
       ],
       extras,
       packages,
     );
-    expect(quote.lines[0].extras).toEqual([
-      { extraId: 'pila', name: 'Pila', unitPrice: 2000, quantity: 2 },
-    ]);
-    expect(quote.lines[0].unitPrice).toBe(54000);
-  });
-
-  it('rechaza extras repetidos que superan el máximo', () => {
-    expect(() =>
-      quoteWholesaleCart(
-        [
-          {
-            watchId: 'w1',
-            quantity: 1,
-            wholesalePrice: 50000,
-            extras: [
-              { extraId: 'pila', quantity: 60 },
-              { extraId: 'pila', quantity: 50 },
-            ],
-          },
-        ],
-        extras,
-        packages,
-      ),
-    ).toThrow('Cantidad de extra inválida');
-  });
-
-  it('rechaza un extra que no existe', () => {
-    expect(() =>
-      quoteWholesaleCart(
-        [{ watchId: 'w1', quantity: 1, wholesalePrice: 50000, extras: [{ extraId: 'no', quantity: 1 }] }],
-        extras,
-        packages,
-      ),
-    ).toThrow('Esa opción extra no está disponible');
+    expect(quote.lines[0].extras).toEqual([]);
+    expect(quote.lines[0].unitPrice).toBe(50000);
   });
 });

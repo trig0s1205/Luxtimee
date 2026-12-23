@@ -8,7 +8,6 @@ const { catalog: catalogPath } = useWholesalePaths();
 const catalogApi = useCatalogData();
 const cart = useWholesaleCartStore();
 const analytics = useAnalytics();
-const { catalog: offers } = useWholesaleQuote();
 const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
 
 const slug = computed(() => String(route.params.slug));
@@ -24,34 +23,16 @@ if (error.value) {
   throw createError({ statusCode: 404, message: 'Producto no encontrado' });
 }
 
-const selected = reactive<Record<string, number>>({});
-
-const displayPrice = computed(() => {
-  const base = watch.value?.wholesalePrice ?? watch.value?.retailPrice ?? 0;
-  const extras = offers.value?.extras ?? [];
-  const extraTotal = extras.reduce((sum, extra) => sum + extra.price * (selected[extra.id] ?? 0), 0);
-  return base + extraTotal;
-});
+const displayPrice = computed(() => watch.value?.wholesalePrice ?? watch.value?.retailPrice ?? 0);
 
 function setQty(next: number) {
   const stock = watch.value?.stock ?? 1;
   qty.value = Math.min(stock, Math.max(1, next));
 }
 
-function onExtraChange(extra: { extraId: string; quantity: number }) {
-  selected[extra.extraId] = extra.quantity;
-}
-
 function addToCart() {
   if (!watch.value) return;
-  const picked = (offers.value?.extras ?? [])
-    .filter((extra) => (selected[extra.id] ?? 0) > 0)
-    .map((extra) => ({
-      extraId: extra.id,
-      name: extra.name,
-      quantity: selected[extra.id] ?? 0,
-    }));
-  cart.addFromWatch(watch.value, qty.value, picked);
+  cart.addFromWatch(watch.value, qty.value);
   analytics.track('add_to_cart', { slug: watch.value.slug, channel: 'wholesale' });
 }
 
@@ -89,13 +70,6 @@ usePageSeo(() => ({
           >
             P.V.P.: {{ formatCop(watch.retailPrice) }}
           </p>
-
-          <WholesaleExtraPicker
-            class="wholesale-product-extras"
-            :extras="offers?.extras ?? []"
-            :selected="Object.entries(selected).map(([extraId, quantity]) => ({ extraId, quantity }))"
-            @change="onExtraChange"
-          />
 
           <div class="detail-actions detail-actions--desktop">
             <div class="detail-qty" role="group" aria-label="Cantidad">
@@ -143,11 +117,6 @@ usePageSeo(() => ({
   margin: 0 0 12px;
   font-size: 12px;
   color: var(--white-dim);
-}
-
-.wholesale-product-extras {
-  margin: 16px 0;
-  text-align: left;
 }
 
 .wholesale-product-desc {

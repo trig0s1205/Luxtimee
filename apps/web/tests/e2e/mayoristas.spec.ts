@@ -83,6 +83,20 @@ async function mockWholesaleCatalog(page: import('@playwright/test').Page) {
       body: JSON.stringify({ data: watches, total: watches.length, page: 1, limit: 30 }),
     });
   });
+  await page.route('**/wholesale-offers/catalog', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        extras: [
+          { id: 'pila', name: 'Pila', price: 5000 },
+          { id: 'pano', name: 'Paño', price: 3000 },
+          { id: 'caja', name: 'Caja extra', price: 8000 },
+        ],
+        packages: [],
+      }),
+    });
+  });
   await page.route('**/catalog/wholesale/*', async (route) => {
     const slug = route.request().url().split('/catalog/wholesale/')[1]?.split('?')[0] ?? '';
     if (!slug || slug === 'best-sellers') {
@@ -146,5 +160,33 @@ test.describe('Portal mayoristas', () => {
     await page.locator('.ws-card').first().click();
     await expect(page.locator('.wholesale-product-modal')).toBeVisible();
     await expect(page.locator('.detail-sticky-bar')).toBeVisible();
+    await expect(page.getByText('Extras por reloj')).toHaveCount(0);
+    await expect(page.getByText(/Pila|Paño|Caja extra/)).toHaveCount(0);
+  });
+
+  test('ficha y carrito mayorista no ofrecen extras pagados', async ({ page }) => {
+    await mockWholesaleCatalog(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('LUXTIMEE-cart-wholesale', JSON.stringify([{
+        watchId: 'w1',
+        slug: 'richard-mille-1',
+        productName: 'Richard Mille Richard Mille Blanco',
+        productRef: 'richard-mille-1',
+        productImage: null,
+        quantity: 4,
+        retailPrice: 90000,
+        wholesalePrice: 60000,
+        stock: 8,
+        extras: [{ extraId: 'pila', name: 'Pila', quantity: 2 }],
+      }]));
+    });
+    await page.goto(`/mayoristas/${TOKEN}/catalogo/richard-mille-1`);
+    await expect(page.getByRole('heading', { name: 'Richard Mille Blanco' })).toBeVisible();
+    await expect(page.getByText('Extras por reloj')).toHaveCount(0);
+    await page.goto(`/mayoristas/${TOKEN}/carrito`);
+    await expect(page.getByRole('heading', { name: 'Tu carrito mayorista' })).toBeVisible();
+    await expect(page.getByText('Extras por reloj')).toHaveCount(0);
+    await expect(page.getByText(/2 Pila/)).toHaveCount(0);
+    await expect(page.getByText(/60\.000/)).toBeVisible();
   });
 });

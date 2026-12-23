@@ -8,19 +8,14 @@ const catalog = useCatalogData();
 const cart = useWholesaleCartStore();
 const analytics = useAnalytics();
 const { product: productPath } = useWholesalePaths();
-const { catalog: offers } = useWholesaleQuote();
 const { watchPrimaryImage, watchSecondaryImage } = useMediaUrl();
 
 const product = ref<WatchPublicDto | null>(null);
 const loading = ref(false);
 const qty = ref(1);
-const selected = reactive<Record<string, number>>({});
 
 watch(slug, async (s) => {
   qty.value = 1;
-  Object.keys(selected).forEach((key) => {
-    delete selected[key];
-  });
   if (!s) {
     product.value = null;
     return;
@@ -36,35 +31,16 @@ watch(slug, async (s) => {
   }
 });
 
-const extraTotal = computed(() => {
-  const extras = offers.value?.extras ?? [];
-  return extras.reduce((sum, extra) => sum + extra.price * (selected[extra.id] ?? 0), 0);
-});
-
-const displayPrice = computed(() => {
-  const base = product.value?.wholesalePrice ?? product.value?.retailPrice ?? 0;
-  return base + extraTotal.value;
-});
+const displayPrice = computed(() => product.value?.wholesalePrice ?? product.value?.retailPrice ?? 0);
 
 function setQty(next: number) {
   const stock = product.value?.stock ?? 1;
   qty.value = Math.min(stock, Math.max(1, next));
 }
 
-function onExtraChange(extra: { extraId: string; quantity: number }) {
-  selected[extra.extraId] = extra.quantity;
-}
-
 function addToCart() {
   if (!product.value) return;
-  const picked = (offers.value?.extras ?? [])
-    .filter((extra) => (selected[extra.id] ?? 0) > 0)
-    .map((extra) => ({
-      extraId: extra.id,
-      name: extra.name,
-      quantity: selected[extra.id] ?? 0,
-    }));
-  cart.addFromWatch(product.value, qty.value, picked);
+  cart.addFromWatch(product.value, qty.value);
   analytics.track('add_to_cart', { slug: product.value.slug, channel: 'wholesale' });
   closeProduct();
 }
@@ -129,12 +105,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
               >
                 P.V.P.: {{ formatCop(product.retailPrice) }}
               </p>
-              <WholesaleExtraPicker
-                class="wholesale-modal-extras"
-                :extras="offers?.extras ?? []"
-                :selected="Object.entries(selected).map(([extraId, quantity]) => ({ extraId, quantity }))"
-                @change="onExtraChange"
-              />
               <p v-if="product.description" class="wholesale-modal-desc">{{ product.description }}</p>
               <div class="detail-actions detail-actions--desktop">
                 <div class="detail-qty" role="group" aria-label="Cantidad">
