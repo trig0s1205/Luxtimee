@@ -5,8 +5,8 @@
       <LazyLayoutLuxCursorTrail />
     </ClientOnly>
     <LayoutAppNav />
-    <LayoutPageBack v-if="!hideCatalogBack" />
     <main :class="mainClass">
+      <LayoutPageBack v-if="!hideCatalogBack" />
       <slot />
     </main>
     <LayoutAppFooter />
