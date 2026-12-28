@@ -472,11 +472,14 @@ section.lux-collection.lux-collection--flush-top {
   outline: none;
 }
 
+.page-back-bar {
+  position: relative;
+  z-index: 1;
+  padding: 8px 60px 4px;
+}
+
 .page-back.nav-back {
-  position: fixed;
-  top: calc(var(--site-nav-height, 96px) + 22px);
-  left: 36px;
-  z-index: 40;
+  position: static;
   width: auto;
   height: auto;
   min-width: 0;
@@ -1466,9 +1469,11 @@ section.lux-collection.lux-collection--flush-top {
     height: 40px;
   }
 
+  .page-back-bar {
+    padding: 4px 16px 0;
+  }
+
   .page-back.nav-back {
-    top: calc(var(--site-nav-height, 72px) + 16px);
-    left: 18px;
     width: auto;
     height: auto;
     min-width: 0;
